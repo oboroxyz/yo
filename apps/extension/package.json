@@ -15,13 +15,28 @@
     "postinstall": "wxt prepare"
   },
   "dependencies": {
-    "react": "^19.1.1",
-    "react-dom": "^19.1.1"
+    "@coinbase/onchainkit": "^1.1.1",
+    "@farcaster/miniapp-sdk": "^0.1.10",
+    "@hookform/resolvers": "^5.2.2",
+    "@phosphor-icons/react": "^2.1.10",
+    "@tanstack/react-query": "^5.90.2",
+    "@yo-box/libs": "workspace:*",
+    "ethers": "^6.15.0",
+    "jotai": "^2.15.0",
+    "react": "^19.2.0",
+    "react-dom": "^19.2.0",
+    "react-hook-form": "^7.63.0",
+    "react-router": "^7.9.3",
+    "view": "^1.1.1",
+    "wagmi": "^2.17.5",
+    "zod": "^4.1.11"
   },
   "devDependencies": {
-    "@types/react": "^19.1.12",
-    "@types/react-dom": "^19.1.9",
+    "@tailwindcss/vite": "^4.1.14",
+    "@types/react": "^19.2.0",
+    "@types/react-dom": "^19.2.0",
     "@wxt-dev/module-react": "^1.1.3",
+    "tailwindcss": "^4.1.14",
     "typescript": "^5.9.2",
     "vitest": "^3.2.4",
     "wxt": "^0.20.6"
