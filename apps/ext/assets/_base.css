@@ -1,0 +1,14 @@
+@import "tailwindcss";
+@source "../components/**/*.{jsx,tsx,html}";
+@source "../../../packages/libs/components/**/*.{jsx,tsx,html}";
+
+@custom-variant dark (&:where(.dark, .dark *));
+
+@theme {
+  --breakpoint-xs: 30rem;
+  --color-main: #F4FF75;
+  --color-cb: #0052FF;
+  --color-fc: #855DCC;
+  --text-xxs: 0.625rem;
+  --text-xxs-line-height: 0.7rem;
+}
