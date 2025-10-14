@@ -21,6 +21,7 @@
         "@phosphor-icons/react": "^2.1.10",
         "@tailwindcss/vite": "^4.1.11",
         "@tanstack/react-query": "^5.90.2",
+        "@yo-box/libs": "workspace:*",
         "class-variance-authority": "^0.7.1",
         "clsx": "^2.1.1",
         "react": "^19.1.0",

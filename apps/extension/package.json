@@ -6,7 +6,6 @@
   "type": "module",
   "scripts": {
     "dev": "wxt",
-    "dev:v": "wxt --verbose",
     "dev:firefox": "wxt -b firefox",
     "build": "wxt build",
     "build:firefox": "wxt build -b firefox",
