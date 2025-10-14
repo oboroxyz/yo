@@ -27,7 +27,9 @@ export default defineConfig({
   },
   modules: ['@wxt-dev/module-react'],
   webExt: {
-    startUrls: ['https://yahoo.co.jp/'],
+    startUrls: ['https://google.com/'],
+    openDevtools: true,
+    openConsole: true
   },
   vite: () => ({
     plugins: [tailwindcss()],
