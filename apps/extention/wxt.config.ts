@@ -12,12 +12,21 @@ const easSdkCjsEntry = path.resolve(
 
 // See https://wxt.dev/api/config.html
 export default defineConfig({
+  modules: ['@wxt-dev/module-react'],
+  webExt: {
+    startUrls: ['https://google.com/'],
+    openDevtools: true,
+    openConsole: true
+  },
+  alias: {
+    '@': path.resolve(__dirname, './'),
+  },
   manifest: {
     name: 'yo!',
     description: 'Your onchain buddy',
     version: '0.0.1',
-    permissions: ['storage', 'tabs', 'sidePanel', 'webNavigation'],
-    host_permissions: ["<all_urls>"],
+    permissions: ['sidePanel', 'tabs', 'storage'],
+    // host_permissions: ["<all_urls>"],
     side_panel: {
       default_path: 'sidepanel.html'
     },
@@ -25,18 +34,21 @@ export default defineConfig({
       default_title: 'Open Sidepanel'
     }
   },
-  modules: ['@wxt-dev/module-react'],
-  webExt: {
-    startUrls: ['https://google.com/'],
-    openDevtools: true,
-    openConsole: true
-  },
   vite: () => ({
     plugins: [tailwindcss()],
     resolve: {
       alias: {
         '@ethereum-attestation-service/eas-sdk': easSdkCjsEntry,
       },
+    },
+    // server: {
+    //   hmr: {
+    //     overlay: false,
+    //   },
+    // },
+    define: {global: 'window'},
+    optimizeDeps: {
+      include: ['@coinbase/onchainkit']
     },
   }),
 });
