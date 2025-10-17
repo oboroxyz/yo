@@ -1,0 +1,25 @@
+@import "tailwindcss";
+@source "../components/**/*.{jsx,tsx,html}";
+@source "../routes/**/*.{jsx,tsx,html}";
+@source "../../../packages/libs/components/**/*.{jsx,tsx,html}";
+
+@custom-variant dark (&:where(.dark, .dark *));
+
+@theme {
+  --color-main: #F4FF75;
+  --color-cb: #0052FF;
+  --color-fc: #855DCC;
+  --font-sans: "Nunito", ui-sans-serif, system-ui, sans-serif,
+    "Apple Color Emoji", "Segoe UI Emoji", "Segoe UI Symbol", "Noto Color Emoji";
+  --font-mono: "Geist Mono", ui-monospace, SFMono-Regular, Menlo, Monaco,
+    Consolas, "Liberation Mono", "Courier New", monospace;
+}
+
+html,
+body {
+  @apply bg-zinc-50 text-black dark:bg-slate-800 dark:text-zinc-50 min-h-screen;
+}
+
+.full {
+  @apply bg-main text-black dark:bg-slate-800 dark:text-main min-h-screen;
+}
