@@ -10,6 +10,8 @@ import { z } from 'zod';
 import type { CloudflareBindings } from '../types/env';
 import { formatSuccess, formatError } from '../utils/response';
 import { randomUUID } from 'node:crypto';
+import { authMiddleware, getUserAddress } from '../middleware/auth';
+import { requireOwnership } from '../middleware/authorization';
 
 /**
  * Schema for creating a new collection
@@ -30,14 +32,6 @@ const AddBookmarkSchema = z.object({
   position: z.number().int().min(0).optional(),
 });
 
-/**
- * Middleware to extract user address from X-User-Address header
- * Note: In production, this should be replaced with JWT authentication
- */
-function getUserAddress(c: any): string | null {
-  return c.req.header('X-User-Address') || null;
-}
-
 export const collectionRoutes = new Hono<{ Bindings: CloudflareBindings }>();
 
 /**
@@ -47,12 +41,10 @@ export const collectionRoutes = new Hono<{ Bindings: CloudflareBindings }>();
  */
 collectionRoutes.post(
   '/',
+  authMiddleware,
   zValidator('json', CreateCollectionSchema),
   async (c) => {
     const userAddress = getUserAddress(c);
-    if (!userAddress) {
-      return c.json(formatError('Authentication required', 401), 401);
-    }
 
     const { title, description, slug, isPublic } = c.req.valid('json');
 
@@ -156,34 +148,14 @@ collectionRoutes.get('/:user/:slug', async (c) => {
  */
 collectionRoutes.post(
   '/:id/bookmarks',
+  authMiddleware,
+  requireOwnership('collections', (c) => c.req.param('id')),
   zValidator('json', AddBookmarkSchema),
   async (c) => {
-    const userAddress = getUserAddress(c);
-    if (!userAddress) {
-      return c.json(formatError('Authentication required', 401), 401);
-    }
-
     const collectionId = c.req.param('id');
     const { bookmarkId, note, position } = c.req.valid('json');
 
     try {
-      // Check collection exists and user is owner
-      const collection = await c.env.DB.prepare(
-        'SELECT id, user_address FROM collections WHERE id = ?'
-      )
-        .bind(collectionId)
-        .first<{ id: string; user_address: string }>();
-
-      if (!collection) {
-        return c.json(formatError('Collection not found', 404), 404);
-      }
-
-      if (collection.user_address !== userAddress) {
-        return c.json(
-          formatError('You do not have permission to modify this collection', 403),
-          403
-        );
-      }
 
       // Add bookmark to collection
       const now = new Date().toISOString();
@@ -219,32 +191,14 @@ collectionRoutes.post(
  *
  * Deletes a collection. CASCADE DELETE handles collection_bookmarks entries.
  */
-collectionRoutes.delete('/:id', async (c) => {
-  const userAddress = getUserAddress(c);
-  if (!userAddress) {
-    return c.json(formatError('Authentication required', 401), 401);
-  }
+collectionRoutes.delete(
+  '/:id',
+  authMiddleware,
+  requireOwnership('collections', (c) => c.req.param('id')),
+  async (c) => {
+    const collectionId = c.req.param('id');
 
-  const collectionId = c.req.param('id');
-
-  try {
-    // Check collection exists and user is owner
-    const collection = await c.env.DB.prepare(
-      'SELECT id, user_address FROM collections WHERE id = ?'
-    )
-      .bind(collectionId)
-      .first<{ id: string; user_address: string }>();
-
-    if (!collection) {
-      return c.json(formatError('Collection not found', 404), 404);
-    }
-
-    if (collection.user_address !== userAddress) {
-      return c.json(
-        formatError('You do not have permission to delete this collection', 403),
-        403
-      );
-    }
+    try {
 
     // Delete collection (CASCADE will delete collection_bookmarks)
     await c.env.DB.prepare('DELETE FROM collections WHERE id = ?')

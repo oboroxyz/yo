@@ -156,15 +156,15 @@
 
 ## Phase 4: Authentication and Security
 
-- [ ] 9. Implement authentication and authorization system
-- [ ] 9.1 Build JWT authentication middleware
+- [x] 9. Implement authentication and authorization system
+- [x] 9.1 Build JWT authentication middleware
   - Set up JWT token verification using Hono JWT middleware
   - Implement JWT secret configuration from environment variables
   - Create token payload parsing extracting user address
   - Build fallback X-User-Address header support for development
   - _Requirements: 7.1, 7.2_
 
-- [ ] 9.2 Implement authorization and ownership validation
+- [x] 9.2 Implement authorization and ownership validation
   - Create Ethereum address format validation
   - Build resource ownership verification middleware
   - Implement 401 Unauthorized response for authentication failures
