@@ -3,6 +3,7 @@ import { corsMiddleware } from './middleware/cors';
 import { errorHandler } from './middleware/error-handler';
 import { logger } from './middleware/logger';
 import { healthRoutes } from './routes/health';
+import { webhookRoutes } from './routes/webhook';
 import type { CloudflareBindings } from './types/env';
 
 /**
@@ -32,5 +33,10 @@ app.get('/', (c) => {
  * Health check routes
  */
 app.route('/health', healthRoutes);
+
+/**
+ * Webhook routes (EAS integration)
+ */
+app.route('/webhook', webhookRoutes);
 
 export default app;
