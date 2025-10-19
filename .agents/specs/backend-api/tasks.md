@@ -188,18 +188,18 @@
   - Validate Ethereum addresses using regex pattern
   - _Requirements: 8.3, 8.4, 8.6_
 
-## Phase 5: Asynchronous Processing Workers
+## Phase 5: Background Processing (Single Worker Architecture)
 
-- [ ] 11. Build metadata enrichment worker
+- [ ] 11. Build metadata enrichment background processing
 - [ ] 11.1 Implement background metadata enrichment using ctx.waitUntil()
-  - Create metadata enrichment function triggered from webhook
-  - Use ExecutionContext.waitUntil() for non-blocking execution
+  - Create metadata enrichment function triggered from webhook via ctx.waitUntil()
+  - Use ExecutionContext.waitUntil() for non-blocking execution within same worker
   - Set fetch_status to 'pending' when bookmark is created
   - Update fetch_status to 'completed' or 'failed' after processing
   - _Requirements: 11.1, 11.2, 11.3_
 
 - [ ] 11.2 Implement external URL fetching with safety controls
-  - Create fetch wrapper with 10-second timeout
+  - Create fetch wrapper with 10-second timeout using AbortController
   - Implement HTTP/HTTPS protocol whitelist validation
   - Build content size limit enforcement (5MB maximum)
   - Handle HTTP error responses (403, 404, 5xx) gracefully
@@ -211,31 +211,32 @@
   - Implement meta description and title extraction
   - Build favicon URL detection and validation
   - Parse author and published date metadata
-  - Store extracted metadata in bookmark_metadata table
+  - Store extracted metadata in bookmark_metadata table with idempotent upsert
   - _Requirements: 2.2, 2.3_
 
-- [ ] 11.4 Implement metadata storage and tag processing trigger
-  - Build bookmark_metadata upsert operation (idempotent)
+- [ ] 11.4 Implement metadata storage and inline tag processing
+  - Build bookmark_metadata upsert operation (idempotent, ON CONFLICT handling)
   - Update last_fetched_at timestamp and fetch_status='completed'
-  - Trigger tag processing in same execution context
-  - Handle errors by setting fetch_status='failed'
+  - Call tag processing function inline within same execution context (not separate worker)
+  - Handle errors by setting fetch_status='failed' and logging
   - _Requirements: 2.3, 2.4, 2.5_
 
-- [ ] 12. Build tag processing worker
-- [ ] 12.1 Implement tag extraction and AI categorization
-  - Create keyword extraction from page metadata
-  - Build Cloudflare Workers AI integration for tag suggestions
-  - Implement fallback logic if AI categorization fails
-  - Distinguish tag sources (user, auto, social)
+- [ ] 12. Build inline tag processing function
+- [ ] 12.1 Implement tag extraction and AI categorization function
+  - Create keyword extraction from page metadata (called inline from metadata enrichment)
+  - Build Cloudflare Workers AI integration for tag suggestions using @cf/meta/llama-2-7b-chat-int8
+  - Implement best-effort fallback logic if AI categorization fails (non-fatal)
+  - Distinguish tag sources (user-provided, auto-extracted, AI-suggested)
   - Generate confidence scores for AI-suggested tags
   - _Requirements: 6.1, 6.2, 6.3_
 
-- [ ] 12.2 Implement tag storage and bookmark linking
-  - Build tag upsert logic handling duplicates
+- [ ] 12.2 Implement tag storage and bookmark linking inline
+  - Build tag upsert logic handling duplicates with ON CONFLICT
   - Increment tag usage_count for existing tags
   - Create bookmark_tags relationship records
-  - Handle tag source tracking (user vs auto vs AI)
-  - Ensure idempotent tag processing (ON CONFLICT handling)
+  - Handle tag source tracking (user vs auto vs social)
+  - Ensure idempotent tag processing (called from metadata enrichment context)
+  - Handle tag processing failures gracefully (non-fatal, tags are nice-to-have)
   - _Requirements: 6.4, 6.5_
 
 ## Phase 6: Integration and End-to-End Flows
