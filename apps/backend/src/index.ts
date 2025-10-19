@@ -5,6 +5,7 @@ import { logger } from './middleware/logger';
 import { healthRoutes } from './routes/health';
 import { webhookRoutes } from './routes/webhook';
 import { bookmarkRoutes } from './routes/bookmarks';
+import { collectionRoutes } from './routes/collections';
 import type { CloudflareBindings } from './types/env';
 
 /**
@@ -44,5 +45,10 @@ app.route('/webhook', webhookRoutes);
  * Bookmark API routes
  */
 app.route('/api/bookmarks', bookmarkRoutes);
+
+/**
+ * Collection API routes
+ */
+app.route('/api/collections', collectionRoutes);
 
 export default app;

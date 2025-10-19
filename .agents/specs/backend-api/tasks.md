@@ -132,22 +132,22 @@
   - Aggregate bookmark count and user information
   - _Requirements: 4.1, 4.2, 4.3, 4.4, 4.5_
 
-- [ ] 8. Build collections management endpoints
-- [ ] 8.1 Implement collection creation and retrieval
+- [x] 8. Build collections management endpoints
+- [x] 8.1 Implement collection creation and retrieval
   - Create POST /api/collections endpoint with input validation
   - Build slug uniqueness check returning 409 Conflict on duplicates
   - Implement GET /api/collections/:user/:slug for collection retrieval
   - Create collection metadata response with bookmark count
   - _Requirements: 5.1, 5.3, 5.4_
 
-- [ ] 8.2 Implement bookmark-to-collection linking
+- [x] 8.2 Implement bookmark-to-collection linking
   - Create POST /api/collections/:id/bookmarks endpoint
   - Build link creation in collection_bookmarks table
   - Implement position management for bookmark ordering
   - Add optional note field support for bookmark annotations
   - _Requirements: 5.2_
 
-- [ ] 8.3 Implement collection access control and deletion
+- [x] 8.3 Implement collection access control and deletion
   - Build private collection access validation middleware
   - Implement owner and collaborator permission checks
   - Create DELETE /api/collections/:id endpoint
