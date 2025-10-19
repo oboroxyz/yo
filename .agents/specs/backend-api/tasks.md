@@ -172,15 +172,15 @@
   - Validate user address matches resource owner for write operations
   - _Requirements: 7.3, 7.4, 7.5, 7.6_
 
-- [ ] 10. Build rate limiting and input validation
-- [ ] 10.1 Implement rate limiting middleware using KV storage
+- [x] 10. Build rate limiting and input validation
+- [x] 10.1 Implement rate limiting middleware using KV storage
   - Create per-user request tracking in Cloudflare KV
   - Build sliding window algorithm (100 requests per 15 minutes)
   - Implement 429 Too Many Requests response when limit exceeded
   - Add rate limit metadata to response headers (remaining, reset time)
   - _Requirements: 8.1, 8.2_
 
-- [ ] 10.2 Implement input validation and sanitization
+- [x] 10.2 Implement input validation and sanitization
   - Create Zod validation schemas for all API endpoints
   - Build URL validation preventing SSRF attacks (HTTP/HTTPS only)
   - Implement input sanitization for SQL injection prevention
