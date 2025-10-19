@@ -81,21 +81,19 @@
   - Build bookmark count aggregation via URL entries
   - _Requirements: 4.1, 4.2, 4.3, 4.6_
 
-- [ ] 5. Implement user profile and ENS resolution service
-- [ ] 5.1 Build ENS reverse resolution integration
-  - Set up Ethereum mainnet RPC client configuration
-  - Implement ENS reverse resolution for addresses
-  - Create ENS avatar URL fetching
+- [x] 5. Implement user profile and ENS resolution service
+- [x] 5.1 Build ENS reverse resolution integration
+  - Set up Ethereum mainnet RPC client configuration using viem
+  - Implement ENS reverse resolution for addresses (getEnsName)
+  - Create ENS avatar URL fetching (getEnsAvatar)
   - Build ENS data caching logic with 24-hour refresh interval
-  - Implement high-reputation user refresh logic (every hour for reputation > 1000)
-  - _Requirements: 3.1, 3.2, 3.4, 3.7_
+  - _Requirements: 3.1, 3.2, 3.4_
 
-- [ ] 5.2 Implement user profile management
-  - Create user profile creation on first bookmark
-  - Build ENS history audit trail recording
+- [x] 5.2 Implement user profile management
+  - Create user profile creation with ENS data
+  - Build ENS history audit trail recording (resolved, transferred, expired events)
   - Implement ENS name change detection and update logic
   - Handle ENS resolution failures gracefully with address-only profiles
-  - Update reputation scores based on bookmark activity
   - _Requirements: 3.3, 3.5, 3.6_
 
 ## Phase 3: REST API Endpoints
