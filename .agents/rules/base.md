@@ -17,7 +17,6 @@ Speckit-based Spec Driven Development implementation using Claude Code slash com
 **Specifications** (feature branches) - Individual feature requirements and implementation plans
 
 ### Active Specifications
-- **backend-api**: Backend API service using Hono framework and Cloudflare D1 database (kiro-based, in progress)
 - New features: Use speckit workflow
 
 ## Development Guidelines
@@ -105,13 +104,13 @@ These provide detailed context but are superseded by the constitution for govern
 
 **Migration Status**: Migrating from kiro to speckit
 
-| Aspect | Kiro (Legacy) | Speckit (Current) |
-|--------|---------------|-------------------|
-| Location | `.agents/specs/[feature]/` | Feature branches |
-| Commands | `/kiro:spec-*` | `/speckit.*` |
-| Workflow | init→requirements→design→tasks | specify→plan→tasks→implement |
-| Governance | steering files | constitution.md |
-| Documents | requirements.md, design.md | spec.md, plan.md, research.md, data-model.md |
+| Aspect     | Kiro (Legacy)                  | Speckit (Current)                            |
+| ---------- | ------------------------------ | -------------------------------------------- |
+| Location   | `.agents/specs/[feature]/`     | Feature branches                             |
+| Commands   | `/kiro:spec-*`                 | `/speckit.*`                                 |
+| Workflow   | init→requirements→design→tasks | specify→plan→tasks→implement                 |
+| Governance | steering files                 | constitution.md                              |
+| Documents  | requirements.md, design.md     | spec.md, plan.md, research.md, data-model.md |
 
 **For backend-api**: Continue with kiro commands or re-specify with speckit for better workflow
 
