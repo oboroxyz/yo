@@ -15,7 +15,8 @@ Kiro-style Spec Driven Development implementation using claude code slash comman
 **Specs** (`.agents/specs/`) - Formalize development process for individual features
 
 ### Active Specifications
-- Check `.agents/specs/` for active specifications
+- **backend-api**: Backend API service using Hono framework and Cloudflare D1 database for bookmark management system (initialized)
+- Check `.agents/specs/` for all specifications
 - Use `/kiro:spec-status [feature-name]` to check progress
 
 ## Development Guidelines
