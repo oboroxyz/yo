@@ -49,20 +49,21 @@
 
 ## Phase 2: Core Domain Services
 
-- [ ] 3. Implement URL normalization and hashing service
-- [ ] 3.1 Build URL normalization utilities
+- [x] 3. Implement URL normalization and hashing service
+- [x] 3.1 Build URL normalization utilities
   - Create URL parser and validator for HTTP/HTTPS protocols
   - Implement tracking parameter removal logic (utm_*, fbclid, gclid)
   - Build domain-specific normalization rules for Twitter, YouTube, GitHub
   - Implement query parameter alphabetical sorting
   - Handle trailing slash normalization (preserve root path slash)
+  - Handle fragment removal for URL consistency
   - _Requirements: 13.1, 13.2, 13.4, 13.5, 13.6_
 
-- [ ] 3.2 Implement URL hash generation and lookup
+- [x] 3.2 Implement URL hash generation and lookup
   - Create SHA-256 hashing function for normalized URLs
   - Implement truncation to 16-character hex format
-  - Build URL entry lookup function handling variations
-  - Create canonical URL determination logic
+  - Build URL equivalence checking function
+  - Create async hash generation using Web Crypto API
   - _Requirements: 1.4, 13.3_
 
 - [ ] 4. Build bookmark management service
