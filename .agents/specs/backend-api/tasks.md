@@ -221,8 +221,8 @@
   - Handle errors by setting fetch_status='failed' and logging
   - _Requirements: 2.3, 2.4, 2.5_
 
-- [ ] 12. Build inline tag processing function
-- [ ] 12.1 Implement tag extraction and AI categorization function
+- [x] 12. Build inline tag processing function
+- [x] 12.1 Implement tag extraction and AI categorization function
   - Create keyword extraction from page metadata (called inline from metadata enrichment)
   - Build Cloudflare Workers AI integration for tag suggestions using @cf/meta/llama-2-7b-chat-int8
   - Implement best-effort fallback logic if AI categorization fails (non-fatal)
@@ -230,7 +230,7 @@
   - Generate confidence scores for AI-suggested tags
   - _Requirements: 6.1, 6.2, 6.3_
 
-- [ ] 12.2 Implement tag storage and bookmark linking inline
+- [x] 12.2 Implement tag storage and bookmark linking inline
   - Build tag upsert logic handling duplicates with ON CONFLICT
   - Increment tag usage_count for existing tags
   - Create bookmark_tags relationship records

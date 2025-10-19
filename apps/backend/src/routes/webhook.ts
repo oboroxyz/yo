@@ -77,10 +77,11 @@ webhookRoutes.post(
               url: bookmark.url,
               urlHash: bookmark.url_hash,
             },
-            c.env.DB
+            c.env.DB,
+            c.env.AI
           )
         );
-      } catch (error) {
+      } catch {
         // ExecutionContext not available (test environment)
         console.log('[Webhook] Skipping background metadata enrichment (no ExecutionContext)');
       }

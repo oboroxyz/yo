@@ -6,6 +6,8 @@
  */
 
 import type { D1Database } from '@cloudflare/workers-types';
+import type { Ai } from '@cloudflare/workers-types';
+import { processTags } from './tag-processing';
 
 /**
  * Metadata enrichment job parameters
@@ -246,7 +248,8 @@ async function updateFetchStatus(
  */
 export async function enrichMetadata(
   job: MetadataEnrichmentJob,
-  db: D1Database
+  db: D1Database,
+  ai: Ai
 ): Promise<void> {
   try {
     console.log(`[MetadataEnrichment] Starting for bookmark ${job.bookmarkId}`);
@@ -269,8 +272,18 @@ export async function enrichMetadata(
 
     console.log(`[MetadataEnrichment] Completed for bookmark ${job.bookmarkId}`);
 
-    // Tag processing will be called inline here (task 12)
-    // TODO: Implement processTags(job.bookmarkId, metadata.keywords, db)
+    // Process tags inline (task 12)
+    await processTags(
+      {
+        bookmarkId: job.bookmarkId,
+        title: metadata.ogTitle || metadata.title,
+        description: metadata.ogDescription || metadata.description,
+        keywords: [], // Will be extracted from title/description
+        userTags: [], // No user tags from metadata enrichment
+      },
+      db,
+      ai
+    );
   } catch (error) {
     console.error(
       `[MetadataEnrichment] Failed for bookmark ${job.bookmarkId}:`,

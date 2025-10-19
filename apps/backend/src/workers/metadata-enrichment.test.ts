@@ -7,9 +7,11 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { enrichMetadata } from './metadata-enrichment';
 import type { D1Database } from '@cloudflare/workers-types';
+import type { Ai } from '@cloudflare/workers-types';
 
 describe('enrichMetadata', () => {
   let mockDB: D1Database;
+  let mockAI: Ai;
   let mockPrepare: ReturnType<typeof vi.fn>;
   let mockRun: ReturnType<typeof vi.fn>;
   let mockFirst: ReturnType<typeof vi.fn>;
@@ -32,6 +34,13 @@ describe('enrichMetadata', () => {
     mockDB = {
       prepare: mockPrepare,
     } as unknown as D1Database;
+
+    mockAI = {
+      run: vi.fn(),
+    } as unknown as Ai;
+
+    // Mock AI to return empty by default (can be overridden in individual tests)
+    (mockAI.run as any).mockResolvedValue({ response: null });
 
     // Reset global fetch mock
     vi.resetAllMocks();
@@ -67,7 +76,7 @@ describe('enrichMetadata', () => {
 
       mockRun.mockResolvedValue({ success: true });
 
-      await enrichMetadata(job, mockDB);
+      await enrichMetadata(job, mockDB, mockAI);
 
       // Verify fetch was called with correct URL
       expect(global.fetch).toHaveBeenCalledWith(
@@ -119,7 +128,7 @@ describe('enrichMetadata', () => {
 
       mockRun.mockResolvedValue({ success: true });
 
-      await enrichMetadata(job, mockDB);
+      await enrichMetadata(job, mockDB, mockAI);
 
       expect(mockBind).toHaveBeenCalledWith(
         job.bookmarkId,
@@ -164,7 +173,7 @@ describe('enrichMetadata', () => {
 
       mockRun.mockResolvedValue({ success: true });
 
-      await enrichMetadata(job, mockDB);
+      await enrichMetadata(job, mockDB, mockAI);
 
       // Verify author and published_date are stored
       expect(mockBind).toHaveBeenCalledWith(
@@ -209,10 +218,14 @@ describe('enrichMetadata', () => {
 
       mockRun.mockResolvedValue({ success: true });
 
-      await enrichMetadata(job, mockDB);
+      await enrichMetadata(job, mockDB, mockAI);
 
       // Verify favicon is resolved to absolute URL
-      const bindArgs = mockBind.mock.calls[mockBind.mock.calls.length - 1];
+      // Find the metadata storage call (INSERT INTO bookmark_metadata)
+      const metadataStorageCallIndex = mockPrepare.mock.calls.findIndex(call =>
+        call[0].includes('INSERT INTO bookmark_metadata')
+      );
+      const bindArgs = mockBind.mock.calls[metadataStorageCallIndex];
       const faviconArg = bindArgs[7]; // favicon is 8th argument (index 7)
 
       expect(faviconArg).toContain('https://example.com/favicon.png');
@@ -233,7 +246,7 @@ describe('enrichMetadata', () => {
 
       mockRun.mockResolvedValue({ success: true });
 
-      await enrichMetadata(job, mockDB);
+      await enrichMetadata(job, mockDB, mockAI);
 
       // Verify fetch_status was set to 'failed'
       const updateCall = mockPrepare.mock.calls.find((call) =>
@@ -261,7 +274,7 @@ describe('enrichMetadata', () => {
 
       mockRun.mockResolvedValue({ success: true });
 
-      await enrichMetadata(job, mockDB);
+      await enrichMetadata(job, mockDB, mockAI);
 
       // Verify partial metadata was stored with failed status
       const updateCall = mockPrepare.mock.calls.find((call) =>
@@ -291,7 +304,7 @@ describe('enrichMetadata', () => {
 
       mockRun.mockResolvedValue({ success: true });
 
-      await enrichMetadata(job, mockDB);
+      await enrichMetadata(job, mockDB, mockAI);
 
       const updateCall = mockPrepare.mock.calls.find((call) =>
         call[0].includes('UPDATE bookmark_metadata')
@@ -315,7 +328,7 @@ describe('enrichMetadata', () => {
 
       mockRun.mockResolvedValue({ success: true });
 
-      await enrichMetadata(job, mockDB);
+      await enrichMetadata(job, mockDB, mockAI);
 
       // Should not throw - errors are logged and marked as failed
       const updateCall = mockPrepare.mock.calls.find((call) =>
@@ -381,7 +394,7 @@ describe('enrichMetadata', () => {
 
       mockRun.mockResolvedValue({ success: true });
 
-      await enrichMetadata(job, mockDB);
+      await enrichMetadata(job, mockDB, mockAI);
 
       // Should log warning about truncation
       expect(consoleWarnSpy).toHaveBeenCalledWith(
@@ -425,7 +438,7 @@ describe('enrichMetadata', () => {
 
       mockRun.mockResolvedValue({ success: true });
 
-      await enrichMetadata(job, mockDB);
+      await enrichMetadata(job, mockDB, mockAI);
 
       // Should NOT log warning for content under limit
       expect(consoleWarnSpy).not.toHaveBeenCalled();
@@ -446,7 +459,7 @@ describe('enrichMetadata', () => {
 
       mockRun.mockResolvedValue({ success: true });
 
-      await enrichMetadata(job, mockDB);
+      await enrichMetadata(job, mockDB, mockAI);
 
       // Should reject dangerous protocols
       expect(global.fetch).not.toHaveBeenCalled();
@@ -471,7 +484,7 @@ describe('enrichMetadata', () => {
 
       mockRun.mockResolvedValue({ success: true });
 
-      await enrichMetadata(job, mockDB);
+      await enrichMetadata(job, mockDB, mockAI);
 
       expect(global.fetch).not.toHaveBeenCalled();
       expect(mockBind).toHaveBeenCalledWith(
