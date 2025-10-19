@@ -4,6 +4,7 @@
   "type": "module",
   "private": true,
   "scripts": {
+    "@be": "bun --filter @yo-box/backend",
     "@ext": "bun --filter @yo-box/extension",
     "@web": "bun --filter @yo-box/web"
   },
