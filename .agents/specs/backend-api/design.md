@@ -2,7 +2,7 @@
 
 ## Overview
 
-The Backend API Service is a serverless REST API built on Cloudflare Workers using the Hono framework and D1 database. This service provides the backend infrastructure for a decentralized bookmark management system that receives EAS (Ethereum Attestation Service) webhook events, enriches bookmark metadata asynchronously, manages user profiles with ENS resolution, and exposes endpoints for collections, trending content, and URL entry pages.
+The Backend API Service is a serverless REST API built on Cloudflare Workers using the Hono framework and D1 database. This service provides the backend infrastructure for a decentralized bookmark management system that receives EAS (Ethereum Attestation Service) webhook events, enriches bookmark metadata asynchronously, manages user profiles with ENS resolution, and exposes endpoints for collections and URL entry pages.
 
 **Purpose**: This feature delivers a performant, globally distributed API for bookmark management to frontend applications (web app, browser extension, bookmarklet) and external blockchain services (EAS webhook provider).
 
@@ -14,7 +14,7 @@ The Backend API Service is a serverless REST API built on Cloudflare Workers usi
 
 - Provide REST API endpoints for bookmark management (CRUD, search, collections)
 - Process EAS attestation webhooks and store bookmarks in D1 database
-- Implement asynchronous metadata enrichment pipeline using Cloudflare Queues
+- Implement asynchronous metadata enrichment using background execution (ctx.waitUntil)
 - Support ENS resolution with caching for user profile management
 - Enable URL entry pages aggregating bookmarks by normalized URL
 - Maintain sub-100ms p95 latency for read operations globally
@@ -50,13 +50,10 @@ graph TB
 
     subgraph "Cloudflare Edge"
         API[Hono API Worker]
-        MW_Enrich[Metadata Enrichment Worker]
-        MW_Tag[Tag Processing Worker]
 
         subgraph Storage
             D1[(D1 Database SQLite)]
             KV[(KV Store Rate Limits)]
-            Queue[Cloudflare Queue]
         end
     end
 
@@ -73,15 +70,8 @@ graph TB
 
     API --> D1
     API --> KV
-    API --> Queue
     API --> ENS_RPC
-
-    Queue --> MW_Enrich
-    Queue --> MW_Tag
-
-    MW_Enrich --> D1
-    MW_Enrich --> ExtURL
-    MW_Tag --> D1
+    API --> ExtURL
 ```
 
 ### Technology Alignment
@@ -99,7 +89,7 @@ graph TB
 
 **Justification for Deviations**:
 - Introducing database layer (D1) as backend-specific concern - frontends remain stateless
-- Queue-based workers introduce async processing model not present in frontend apps
+- Background processing using ctx.waitUntil() for non-blocking async operations
 
 ### Key Design Decisions
 
@@ -118,7 +108,7 @@ Hono provides Express-like API with:
 - Built-in middleware system (CORS, JWT auth, logging)
 - Type-safe context and environment bindings
 - Zero dependencies on Node.js APIs (edge-optimized)
-- Native support for Cloudflare Workers bindings (D1, KV, Queues)
+- Native support for Cloudflare Workers bindings (D1, KV, AI)
 
 **Rationale**: Hono offers the best balance of developer experience and performance for Cloudflare Workers. It provides robust middleware support for authentication, CORS, and logging while maintaining minimal bundle size (~12KB) and native Workers compatibility. The Express-like API reduces onboarding time for team members familiar with Node.js backends.
 
@@ -152,28 +142,28 @@ Use raw SQL for complex queries (aggregations, window functions) where query bui
 - **Gain**: Type safety, migration management, developer experience
 - **Sacrifice**: Learning curve for Drizzle-specific syntax, potential for complex query fallback to raw SQL
 
-#### Decision 3: Queue-Based Metadata Enrichment vs. Synchronous Processing
+#### Decision 3: Background Processing with ctx.waitUntil() vs. Queues
 
 **Context**: Webhook responses must be fast (<200ms) but metadata fetching from external URLs can take seconds.
 
 **Alternatives**:
 1. Synchronous processing (webhook waits for metadata fetch)
-2. Cloudflare Queues (async worker)
-3. Durable Objects (stateful async processing)
+2. Cloudflare Queues (async worker with retry logic)
+3. ExecutionContext.waitUntil() (background promises)
 
-**Selected Approach**: Cloudflare Queues with dedicated workers
+**Selected Approach**: ExecutionContext.waitUntil() for background processing
 
-Queues provide:
-- Automatic retries with exponential backoff
-- Batch processing (up to 10 messages at once)
-- At-least-once delivery semantics
-- Separate worker for metadata vs. tag processing
+Background processing provides:
+- Zero additional infrastructure (no queue setup)
+- Simpler architecture (single worker instead of 3)
+- Non-blocking webhook responses
+- Runs in same execution context as webhook
 
-**Rationale**: Queues decouple webhook ingestion from slow external operations, ensuring fast responses to EAS infrastructure. The built-in retry mechanism handles transient failures (timeouts, rate limits) without custom retry logic. Batch processing improves throughput for high-volume periods.
+**Rationale**: For MVP simplicity, ctx.waitUntil() provides sufficient async processing without queue complexity. Metadata enrichment happens in the background without blocking webhook responses. If a fetch fails, we mark it as failed and log the error. This approach is easier to debug and deploy while maintaining fast webhook responses.
 
 **Trade-offs**:
-- **Gain**: Fast webhook responses, automatic retries, horizontal scalability
-- **Sacrifice**: Eventual consistency (metadata appears after delay), debugging complexity across workers
+- **Gain**: Much simpler architecture, easier debugging, faster deployment
+- **Sacrifice**: No automatic retries (manual retry logic needed), no batch processing optimization
 
 ## System Flows
 
@@ -184,8 +174,7 @@ sequenceDiagram
     participant EAS as EAS Webhook
     participant API as Hono API Worker
     participant D1 as D1 Database
-    participant Queue as Cloudflare Queue
-    participant MW as Metadata Worker
+    participant BG as Background Context
 
     EAS->>API: POST /webhook/eas (attestation)
     API->>API: Validate signature
@@ -193,17 +182,18 @@ sequenceDiagram
     API->>D1: Insert bookmark record
     API->>D1: Upsert URL entry (increment count)
     API->>D1: Upsert user profile (ENS resolution)
-    API->>Queue: Enqueue metadata enrichment job
+    API->>BG: ctx.waitUntil(enrichMetadata())
     API->>EAS: 201 Created {bookmarkId, urlHash}
 
-    Queue->>MW: Deliver batch (max 10 jobs)
-    MW->>MW: Fetch URL content (10s timeout)
-    MW->>MW: Parse OG tags, meta, favicon
-    MW->>D1: Insert bookmark_metadata
-    MW->>Queue: Enqueue tag processing job
+    Note over BG: Runs in background (non-blocking)
+    BG->>BG: Fetch URL content (10s timeout)
+    BG->>BG: Parse OG tags, meta, favicon
+    BG->>D1: Insert bookmark_metadata (fetch_status='completed')
+    BG->>BG: Process tags with AI
+    BG->>D1: Insert tags
 ```
 
-### Collection Creation and Forking Flow
+### Collection Creation Flow
 
 ```mermaid
 sequenceDiagram
@@ -218,17 +208,6 @@ sequenceDiagram
     API->>D1: Check slug uniqueness
     API->>D1: INSERT collection record
     API->>User: 201 Created {id, slug}
-
-    Note over User,D1: Fork Collection Flow
-
-    User->>API: POST /api/collections/:id/fork (title, slug)
-    API->>Auth: Verify JWT token
-    API->>D1: SELECT source collection (public=true)
-    API->>D1: INSERT new collection record
-    API->>D1: INSERT collection_bookmarks (copy all)
-    API->>D1: INSERT collection_fork record
-    API->>D1: UPDATE source fork_count += 1
-    API->>User: 201 Created {id, slug}
 ```
 
 ## Requirements Traceability
@@ -236,20 +215,19 @@ sequenceDiagram
 | Requirement | Summary | Components | Interfaces | Flows |
 |-------------|---------|------------|------------|-------|
 | 1.1-1.7 | EAS Webhook Integration | WebhookHandler, BookmarkService, URLNormalization | POST /webhook/eas | Webhook to Database Flow |
-| 2.1-2.8 | Metadata Enrichment | MetadataWorker, OGParser | Queue Consumer | Webhook to Database Flow |
+| 2.1-2.8 | Metadata Enrichment | MetadataWorker, OGParser | Background Function | Webhook to Database Flow |
 | 3.1-3.7 | ENS Management | ENSService, UserProfileService | Auto-triggered | Webhook to Database Flow |
 | 4.1-4.6 | URL Entry Pages | EntryService, BookmarkService | GET /api/entries/:hash | N/A (simple query) |
-| 5.1-5.8 | Collections Management | CollectionService | POST/GET /api/collections | Collection Creation Flow |
-| 6.1-6.5 | Trending Discovery | TrendingService | GET /api/trending | N/A (simple query) |
-| 7.1-7.5 | Tag Processing | TagWorker, AI Service | Queue Consumer | Tag processing (extends Webhook flow) |
-| 8.1-8.6 | Authentication | AuthMiddleware, JWTService | Middleware layer | N/A (middleware intercepts) |
-| 9.1-9.6 | Rate Limiting | RateLimitMiddleware | Middleware layer | N/A (middleware intercepts) |
-| 10.1-10.5 | Database Schema | Drizzle Schema, Migrations | D1 Database | N/A (infrastructure) |
-| 11.1-11.6 | API Response Format | ErrorHandler, ResponseFormatter | All endpoints | N/A (cross-cutting) |
-| 12.1-12.6 | Queue Processing | QueueHandler, RetryService | Queue consumers | All async flows |
-| 13.1-13.6 | URL Normalization | URLNormalizationService | Utility layer | Webhook to Database Flow |
-| 14.1-14.4 | Monitoring | LoggingMiddleware, HealthCheck | GET /health | N/A (observability) |
-| 15.1-15.4 | CORS Support | CORSMiddleware | Middleware layer | N/A (middleware intercepts) |
+| 5.1-5.6 | Collections Management | CollectionService | POST/GET /api/collections | Collection Creation Flow |
+| 6.1-6.5 | Tag Processing | TagWorker, AI Service | Background Function | Tag processing (extends Webhook flow) |
+| 7.1-7.6 | Authentication | AuthMiddleware, JWTService | Middleware layer | N/A (middleware intercepts) |
+| 8.1-8.6 | Rate Limiting | RateLimitMiddleware | Middleware layer | N/A (middleware intercepts) |
+| 9.1-9.5 | Database Schema | Drizzle Schema, Migrations | D1 Database | N/A (infrastructure) |
+| 10.1-10.6 | API Response Format | ErrorHandler, ResponseFormatter | All endpoints | N/A (cross-cutting) |
+| 11.1-11.4 | Background Processing | BackgroundHandler, ErrorLogger | ctx.waitUntil() | All async flows |
+| 12.1-12.6 | URL Normalization | URLNormalizationService | Utility layer | Webhook to Database Flow |
+| 13.1-13.4 | Monitoring | LoggingMiddleware, HealthCheck | GET /health | N/A (observability) |
+| 14.1-14.4 | CORS Support | CORSMiddleware | Middleware layer | N/A (middleware intercepts) |
 
 ## Components and Interfaces
 
@@ -269,7 +247,7 @@ sequenceDiagram
 - **External**: Hono framework (4.10.1)
 
 **External Dependencies Investigation**:
-- **Hono 4.10.1**: Verified via official docs at hono.dev - supports Cloudflare Workers bindings (D1, KV, Queues) through `c.env` context
+- **Hono 4.10.1**: Verified via official docs at hono.dev - supports Cloudflare Workers bindings (D1, KV, AI) through `c.env` context
 - **Key APIs**: `app.use()` for middleware, `app.route()` for sub-routing, `c.json()` for responses
 - **Type Safety**: Generic `Hono<{ Bindings: CloudflareBindings }>` provides typed environment access
 - **Version Compatibility**: 4.10.1 is stable with Cloudflare Workers runtime (verified via npm package)
@@ -279,7 +257,6 @@ sequenceDiagram
 ```typescript
 interface CloudflareBindings {
   DB: D1Database;
-  QUEUE: Queue;
   KV: KVNamespace;
   AI: Ai;
   JWT_SECRET: string;
@@ -301,14 +278,13 @@ app.route('/webhook', webhookRoutes);
 app.route('/api/bookmarks', bookmarkRoutes);
 app.route('/api/collections', collectionRoutes);
 app.route('/api/entries', entryRoutes);
-app.route('/api/trending', trendingRoutes);
 
 // Health check
 app.get('/health', healthCheckHandler);
 ```
 
 **Preconditions**:
-- Cloudflare bindings (DB, KV, QUEUE) must be configured in wrangler.jsonc
+- Cloudflare bindings (DB, KV, AI) must be configured in wrangler.jsonc
 - JWT_SECRET environment variable must be set
 
 **Postconditions**:
@@ -457,7 +433,7 @@ const rateLimitMiddleware = (requests = 100, windowMs = 15 * 60 * 1000) => {
 
 **Dependencies**:
 - **Inbound**: Webhook routes, bookmark API routes
-- **Outbound**: D1 database, URL Normalization Service, Queue
+- **Outbound**: D1 database, URL Normalization Service
 - **External**: None (pure business logic)
 
 **Contract Definition**:
@@ -508,7 +484,7 @@ interface Bookmark {
 - `getURLBookmarks`: urlHash must be 16-character hex string
 
 **Postconditions**:
-- `createFromAttestation`: Bookmark inserted, URL entry created/updated, metadata enrichment job enqueued
+- `createFromAttestation`: Bookmark inserted, URL entry created/updated, metadata enrichment triggered in background
 - Queries return results sorted by created_at DESC unless specified otherwise
 
 **Invariants**:
@@ -518,10 +494,10 @@ interface Bookmark {
 #### Collection Service
 
 **Responsibility & Boundaries**:
-- **Primary Responsibility**: Collection CRUD, bookmark-to-collection linking, forking
+- **Primary Responsibility**: Collection CRUD, bookmark-to-collection linking
 - **Domain Boundary**: Collection management domain
-- **Data Ownership**: `collections`, `collection_bookmarks`, `collection_forks` tables
-- **Transaction Boundary**: Fork operation (multi-table insert) must be atomic
+- **Data Ownership**: `collections`, `collection_bookmarks` tables
+- **Transaction Boundary**: Collection creation and deletion operations
 
 **Dependencies**:
 - **Inbound**: Collection API routes
@@ -545,13 +521,6 @@ interface CollectionService {
     data: AddBookmarkInput
   ): Promise<Result<void, CollectionError>>;
 
-  // Fork public collection
-  forkCollection(
-    sourceCollectionId: string,
-    userAddress: string,
-    data: ForkCollectionInput
-  ): Promise<Result<{ id: string; slug: string }, CollectionError>>;
-
   // Get collection with bookmarks
   getCollection(
     userSlug: string,
@@ -566,31 +535,22 @@ interface CreateCollectionInput {
   isPublic: boolean;
 }
 
-interface ForkCollectionInput {
-  title?: string;
-  slug: string;
-}
-
 type CollectionError =
   | { type: 'SlugExists'; slug: string }
   | { type: 'NotFound'; id: string }
-  | { type: 'NotPublic'; id: string }
   | { type: 'Unauthorized'; userId: string };
 ```
 
 **Preconditions**:
 - `createCollection`: slug must be unique for user, title non-empty
-- `forkCollection`: source collection must exist and be public
 - `addBookmark`: user must own collection, bookmark must exist
 
 **Postconditions**:
 - `createCollection`: Collection inserted with generated UUID
-- `forkCollection`: New collection created, all bookmarks copied, fork relationship recorded, source fork_count incremented
 - `addBookmark`: Link created in collection_bookmarks, collection updated_at refreshed
 
 **Invariants**:
 - Slug is unique per user (composite unique constraint on user_address + slug)
-- Fork graph is acyclic (enforced by foreign key constraints)
 
 #### ENS Service
 
@@ -721,74 +681,71 @@ interface URLNormalizationService {
 - **Transaction Boundary**: None (idempotent upsert)
 
 **Dependencies**:
-- **Inbound**: Cloudflare Queue (metadata enrichment jobs)
+- **Inbound**: Called via ctx.waitUntil() from webhook handler
 - **Outbound**: D1 database, external URLs (via fetch)
 - **External**: None (native fetch API)
 
-**Queue Contract**:
+**Background Processing Contract**:
 
 ```typescript
 interface MetadataEnrichmentJob {
-  type: 'ENRICH_METADATA';
   bookmarkId: string;
   url: string;
   urlHash: string;
 }
 
-interface QueueBatch {
-  queue: string;
-  messages: MetadataEnrichmentJob[];
-}
-
-export default {
-  async queue(batch: QueueBatch, env: CloudflareBindings): Promise<void> {
-    for (const message of batch.messages) {
-      await enrichMetadata(message, env);
-    }
-  }
-};
-
 async function enrichMetadata(job: MetadataEnrichmentJob, env: CloudflareBindings): Promise<void> {
-  // Fetch URL with 10s timeout
-  const controller = new AbortController();
-  const timeout = setTimeout(() => controller.abort(), 10000);
+  try {
+    // Fetch URL with 10s timeout
+    const controller = new AbortController();
+    const timeout = setTimeout(() => controller.abort(), 10000);
 
-  const response = await fetch(job.url, { signal: controller.signal });
-  clearTimeout(timeout);
+    const response = await fetch(job.url, { signal: controller.signal });
+    clearTimeout(timeout);
 
-  // Parse HTML and extract metadata
-  const html = await response.text();
-  const metadata = parseOpenGraph(html);
+    // Parse HTML and extract metadata
+    const html = await response.text();
+    const metadata = parseOpenGraph(html);
 
-  // Store in D1
-  await env.DB.prepare(`
-    INSERT INTO bookmark_metadata (bookmark_id, url_hash, title, og_title, description, og_image, favicon, last_fetched_at)
-    VALUES (?, ?, ?, ?, ?, ?, ?, ?)
-    ON CONFLICT (bookmark_id) DO UPDATE SET
-      title = excluded.title,
-      og_title = excluded.og_title,
-      description = excluded.description,
-      og_image = excluded.og_image,
-      favicon = excluded.favicon,
-      last_fetched_at = excluded.last_fetched_at
-  `).bind(
-    job.bookmarkId,
-    job.urlHash,
-    metadata.title,
-    metadata.ogTitle,
-    metadata.description,
-    metadata.ogImage,
-    metadata.favicon,
-    new Date().toISOString()
-  ).run();
+    // Store in D1
+    await env.DB.prepare(`
+      INSERT INTO bookmark_metadata (bookmark_id, url_hash, title, og_title, description, og_image, favicon, fetch_status, last_fetched_at)
+      VALUES (?, ?, ?, ?, ?, ?, ?, 'completed', ?)
+      ON CONFLICT (bookmark_id) DO UPDATE SET
+        title = excluded.title,
+        og_title = excluded.og_title,
+        description = excluded.description,
+        og_image = excluded.og_image,
+        favicon = excluded.favicon,
+        fetch_status = 'completed',
+        last_fetched_at = excluded.last_fetched_at
+    `).bind(
+      job.bookmarkId,
+      job.urlHash,
+      metadata.title,
+      metadata.ogTitle,
+      metadata.description,
+      metadata.ogImage,
+      metadata.favicon,
+      new Date().toISOString()
+    ).run();
 
-  // Enqueue tag processing
-  await env.QUEUE.send({
-    type: 'PROCESS_TAGS',
-    bookmarkId: job.bookmarkId,
-    keywords: metadata.keywords
-  });
+    // Process tags inline
+    await processTags({
+      bookmarkId: job.bookmarkId,
+      keywords: metadata.keywords
+    }, env);
+  } catch (error) {
+    // Mark as failed and log error
+    await env.DB.prepare(`
+      UPDATE bookmark_metadata SET fetch_status = 'failed' WHERE bookmark_id = ?
+    `).bind(job.bookmarkId).run();
+    console.error('Metadata enrichment failed:', error);
+  }
 }
+
+// Called from webhook handler
+ctx.waitUntil(enrichMetadata({ bookmarkId, url, urlHash }, env));
 ```
 
 **Preconditions**:
@@ -796,15 +753,15 @@ async function enrichMetadata(job: MetadataEnrichmentJob, env: CloudflareBinding
 - Bookmark record must exist in database
 
 **Postconditions**:
-- Metadata inserted or updated in database
-- Tag processing job enqueued
-- If URL fetch fails after 3 retries, job marked as failed in processing_queue
+- Metadata inserted or updated in database with fetch_status='completed'
+- Tags processed inline
+- If URL fetch fails, fetch_status='failed' and error logged
 
-**Idempotency**: Multiple deliveries of same job produce same result (upsert operation)
+**Idempotency**: Multiple calls with same job produce same result (upsert operation)
 
-**Recovery**: Cloudflare Queues automatically retry failed jobs with exponential backoff (max 3 attempts)
+**Recovery**: No automatic retries - failures are logged and marked as failed
 
-#### Tag Processing Worker
+#### Tag Processing Function
 
 **Responsibility & Boundaries**:
 - **Primary Responsibility**: Extract keywords, use AI for categorization, store tags
@@ -813,54 +770,58 @@ async function enrichMetadata(job: MetadataEnrichmentJob, env: CloudflareBinding
 - **Transaction Boundary**: Tag insertion (handles duplicates with ON CONFLICT)
 
 **Dependencies**:
-- **Inbound**: Cloudflare Queue (tag processing jobs)
+- **Inbound**: Called inline from metadata enrichment function
 - **Outbound**: D1 database, Cloudflare AI (Workers AI)
 - **External**: Cloudflare AI binding
 
 **External Dependencies Investigation**:
-- **Cloudflare Workers AI**: Accessed via `c.env.AI` binding - supports text generation and classification models
+- **Cloudflare Workers AI**: Accessed via `env.AI` binding - supports text generation and classification models
 - **Model**: `@cf/meta/llama-2-7b-chat-int8` (verified via Cloudflare docs) - suitable for text classification
 - **Rate Limits**: Workers AI is metered but has generous free tier (10,000 neurons/day)
 - **Assumptions**: AI categorization is best-effort; if AI fails, fallback to keyword extraction only
 
-**Queue Contract**:
+**Processing Contract**:
 
 ```typescript
 interface TagProcessingJob {
-  type: 'PROCESS_TAGS';
   bookmarkId: string;
   keywords: string[];
   userTags?: string[];
 }
 
 async function processTags(job: TagProcessingJob, env: CloudflareBindings): Promise<void> {
-  // Use AI to categorize keywords
-  const categories = await env.AI.run('@cf/meta/llama-2-7b-chat-int8', {
-    prompt: `Categorize these tags into topics: ${job.keywords.join(', ')}`
-  });
+  try {
+    // Use AI to categorize keywords
+    const categories = await env.AI.run('@cf/meta/llama-2-7b-chat-int8', {
+      prompt: `Categorize these tags into topics: ${job.keywords.join(', ')}`
+    });
 
-  // Store tags (user-provided + auto-extracted + AI-suggested)
-  const allTags = [
-    ...(job.userTags || []).map(t => ({ name: t, source: 'user' })),
-    ...job.keywords.map(t => ({ name: t, source: 'auto' })),
-    ...categories.tags.map(t => ({ name: t, source: 'social' }))
-  ];
+    // Store tags (user-provided + auto-extracted + AI-suggested)
+    const allTags = [
+      ...(job.userTags || []).map(t => ({ name: t, source: 'user' })),
+      ...job.keywords.map(t => ({ name: t, source: 'auto' })),
+      ...categories.tags.map(t => ({ name: t, source: 'social' }))
+    ];
 
-  for (const tag of allTags) {
-    // Upsert tag (increment usage count if exists)
-    const result = await env.DB.prepare(`
-      INSERT INTO tags (name, category, usage_count)
-      VALUES (?, ?, 1)
-      ON CONFLICT (name) DO UPDATE SET usage_count = usage_count + 1
-      RETURNING id
-    `).bind(tag.name, tag.source).first();
+    for (const tag of allTags) {
+      // Upsert tag (increment usage count if exists)
+      const result = await env.DB.prepare(`
+        INSERT INTO tags (name, category, usage_count)
+        VALUES (?, ?, 1)
+        ON CONFLICT (name) DO UPDATE SET usage_count = usage_count + 1
+        RETURNING id
+      `).bind(tag.name, tag.source).first();
 
-    // Link tag to bookmark
-    await env.DB.prepare(`
-      INSERT INTO bookmark_tags (bookmark_id, tag_id, source)
-      VALUES (?, ?, ?)
-      ON CONFLICT DO NOTHING
-    `).bind(job.bookmarkId, result.id, tag.source).run();
+      // Link tag to bookmark
+      await env.DB.prepare(`
+        INSERT INTO bookmark_tags (bookmark_id, tag_id, source)
+        VALUES (?, ?, ?)
+        ON CONFLICT DO NOTHING
+      `).bind(job.bookmarkId, result.id, tag.source).run();
+    }
+  } catch (error) {
+    console.error('Tag processing failed:', error);
+    // Non-fatal - tags are nice-to-have
   }
 }
 ```
@@ -895,12 +856,10 @@ CREATE TABLE url_entries (
   normalized_url TEXT NOT NULL,
   total_bookmarks INTEGER DEFAULT 0,
   first_bookmarked_at TEXT,
-  last_bookmarked_at TEXT,
-  trending_score REAL DEFAULT 0.0
+  last_bookmarked_at TEXT
 );
 
 CREATE INDEX idx_url_entries_hash ON url_entries(url_hash);
-CREATE INDEX idx_url_entries_trending ON url_entries(trending_score DESC);
 
 -- User profiles
 CREATE TABLE user_profiles (
@@ -945,7 +904,6 @@ CREATE TABLE collections (
   is_public INTEGER DEFAULT 1,
   is_featured INTEGER DEFAULT 0,
   view_count INTEGER DEFAULT 0,
-  fork_count INTEGER DEFAULT 0,
   like_count INTEGER DEFAULT 0,
   created_at TEXT DEFAULT (datetime('now')),
   updated_at TEXT DEFAULT (datetime('now')),
@@ -969,18 +927,6 @@ CREATE TABLE collection_bookmarks (
 );
 
 CREATE INDEX idx_collection_bookmarks_order ON collection_bookmarks(collection_id, position);
-
--- Collection forks
-CREATE TABLE collection_forks (
-  id TEXT PRIMARY KEY,
-  source_collection_id TEXT,
-  forked_collection_id TEXT,
-  forked_by TEXT,
-  forked_at TEXT DEFAULT (datetime('now')),
-  FOREIGN KEY (source_collection_id) REFERENCES collections(id),
-  FOREIGN KEY (forked_collection_id) REFERENCES collections(id),
-  FOREIGN KEY (forked_by) REFERENCES user_profiles(user_address)
-);
 
 -- Metadata storage
 CREATE TABLE bookmark_metadata (
@@ -1014,19 +960,6 @@ CREATE TABLE bookmark_tags (
   PRIMARY KEY (bookmark_id, tag_id),
   FOREIGN KEY (bookmark_id) REFERENCES bookmarks(id),
   FOREIGN KEY (tag_id) REFERENCES tags(id)
-);
-
--- Processing queue
-CREATE TABLE processing_queue (
-  id INTEGER PRIMARY KEY AUTOINCREMENT,
-  attestation_id TEXT NOT NULL,
-  job_type TEXT NOT NULL,
-  status TEXT DEFAULT 'pending',
-  payload TEXT, -- JSON
-  attempts INTEGER DEFAULT 0,
-  error TEXT,
-  created_at TEXT DEFAULT (datetime('now')),
-  processed_at TEXT
 );
 ```
 
@@ -1071,12 +1004,20 @@ export const PaginationSchema = z.object({
 });
 ```
 
-**Event Schemas** (Cloudflare Queue Messages):
+**Background Job Schemas**:
 
 ```typescript
-export type QueueMessage =
-  | { type: 'ENRICH_METADATA'; bookmarkId: string; url: string; urlHash: string }
-  | { type: 'PROCESS_TAGS'; bookmarkId: string; keywords: string[]; userTags?: string[] };
+export interface MetadataEnrichmentJob {
+  bookmarkId: string;
+  url: string;
+  urlHash: string;
+}
+
+export interface TagProcessingJob {
+  bookmarkId: string;
+  keywords: string[];
+  userTags?: string[];
+}
 ```
 
 ## Error Handling
@@ -1113,8 +1054,8 @@ The API follows a three-tier error handling approach:
   - Response: `{ error: 'Service Unavailable', message: 'Database temporarily unavailable' }`
 
 **Business Logic Errors (422)**:
-- **422 Unprocessable Entity**: Business rule violations (forking private collection, invalid state transition)
-  - Response: `{ error: 'Unprocessable Entity', message: 'Cannot fork private collection' }`
+- **422 Unprocessable Entity**: Business rule violations (invalid state transition)
+  - Response: `{ error: 'Unprocessable Entity', message: 'Invalid operation' }`
 
 ### Monitoring
 
@@ -1144,28 +1085,25 @@ app.use('*', async (c, next) => {
 1. **URL Normalization Service**: Test normalization rules (tracking param removal, domain-specific logic, hash generation)
 2. **ENS Service**: Test ENS resolution with mocked RPC responses, cache hit/miss logic
 3. **Authentication Middleware**: Test JWT verification, address validation, error cases (expired token, invalid format)
-4. **Collection Service**: Test slug uniqueness, fork logic, access control
+4. **Collection Service**: Test slug uniqueness, access control
 
 ### Integration Tests
 
-1. **Webhook to Database Flow**: POST /webhook/eas → verify bookmark in D1, URL entry created, queue message sent
-2. **Metadata Enrichment Pipeline**: Enqueue job → verify worker fetches URL, stores metadata, enqueues tag job
-3. **Collection Fork Flow**: POST /api/collections/:id/fork → verify new collection, copied bookmarks, fork relationship
-4. **ENS Resolution on New User**: First bookmark from new address → verify user profile created, ENS resolved
-5. **Rate Limiting**: Send 101 requests in 15 minutes → verify 101st returns 429
+1. **Webhook to Database Flow**: POST /webhook/eas → verify bookmark in D1, URL entry created, background job triggered
+2. **Metadata Enrichment Pipeline**: Webhook triggers background processing → verify worker fetches URL, stores metadata, processes tags
+3. **ENS Resolution on New User**: First bookmark from new address → verify user profile created, ENS resolved
+4. **Rate Limiting**: Send 101 requests in 15 minutes → verify 101st returns 429
 
 ### E2E Tests
 
 1. **Full Bookmark Creation Flow**: Client creates bookmark (via API) → webhook received → metadata enriched → tags processed → client queries bookmark with metadata
-2. **Collection Discovery Flow**: User creates public collection → another user searches → forks collection → verifies bookmarks copied
-3. **Trending URL Flow**: Multiple users bookmark same URL → verify URL entry aggregates count → appears in trending API
+2. **URL Entry Aggregation Flow**: Multiple users bookmark same URL → verify URL entry aggregates count → bookmarks appear on entry page
 
 ### Performance/Load Tests
 
 1. **Webhook Throughput**: Send 1000 concurrent webhook requests → verify p95 < 200ms, no dropped requests
 2. **Database Query Performance**: Query 10,000 bookmarks with pagination → verify p95 < 100ms for read operations
-3. **Queue Processing**: Enqueue 10,000 metadata jobs → verify all processed within 5 minutes
-4. **Concurrent Collection Forks**: 100 users fork same collection → verify no race conditions, all forks complete
+3. **Background Processing Reliability**: Create 1000 bookmarks → verify all metadata fetches complete or fail gracefully
 
 ## Security Considerations
 
@@ -1202,17 +1140,17 @@ app.use('*', async (c, next) => {
 ### Target Metrics
 
 - **Read Latency (p95)**: < 100ms globally (Cloudflare edge network)
-- **Write Latency (p95)**: < 200ms (D1 write + queue enqueue)
+- **Write Latency (p95)**: < 200ms (D1 write + background trigger)
 - **Throughput**: 1000 req/sec per worker (horizontally scalable)
 - **Database Size**: 10 GB per D1 database (Cloudflare limit)
-- **Queue Throughput**: 10,000 jobs/hour per queue consumer
+- **Background Processing**: Completes within Workers execution context (30s limit)
 
 ### Scaling Approaches
 
 **Horizontal Scaling**:
 - Cloudflare Workers automatically scale to handle traffic spikes
 - Multiple D1 databases (per-region or per-tenant sharding if > 10 GB)
-- Queue consumers can be scaled independently (configure multiple workers)
+- Background processing scales with worker instances
 
 **Caching Strategies**:
 - **ENS Cache**: Store ENS names in D1, refresh every 24 hours (reduces RPC calls)

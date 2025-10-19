@@ -7,7 +7,7 @@ The Backend API Service is a Cloudflare Workers-based REST API built with the Ho
 **Business Value:**
 - Enables decentralized, verifiable bookmark storage through blockchain attestations
 - Provides rich metadata enrichment for better bookmark discovery and organization
-- Supports social features through collections, following, and trending content
+- Supports social features through collections and following
 - Leverages edge computing for low-latency global access
 
 ## Requirements
@@ -21,7 +21,7 @@ The Backend API Service is a Cloudflare Workers-based REST API built with the Ho
 
 2. WHEN a valid EAS webhook is received THEN the Bookmark API SHALL create a new bookmark record in the D1 database with the attestation ID, user address, URL, comment, and tags.
 
-3. WHEN a bookmark is successfully created from an EAS webhook THEN the Bookmark API SHALL enqueue a metadata enrichment job to the processing queue.
+3. WHEN a bookmark is successfully created from an EAS webhook THEN the Bookmark API SHALL trigger background metadata enrichment using waitUntil().
 
 4. WHEN storing a bookmark URL THEN the Bookmark API SHALL normalize the URL using domain-specific rules and generate a SHA-256 hash for consistent lookup.
 
@@ -36,15 +36,15 @@ The Backend API Service is a Cloudflare Workers-based REST API built with the Ho
 
 #### Acceptance Criteria
 
-1. WHEN a metadata enrichment job is dequeued from the processing queue THEN the Metadata Worker SHALL fetch the HTML content from the bookmark URL.
+1. WHEN a metadata enrichment job is triggered in the background THEN the Metadata Worker SHALL fetch the HTML content from the bookmark URL.
 
 2. WHEN HTML content is successfully fetched THEN the Metadata Worker SHALL parse Open Graph tags, meta descriptions, favicons, and other metadata elements.
 
 3. WHEN metadata is successfully extracted THEN the Metadata Worker SHALL store it in the `bookmark_metadata` table linked to the bookmark ID.
 
-4. IF metadata fetching fails after 3 retry attempts THEN the Metadata Worker SHALL mark the job as failed and store the error message in the processing queue table.
+4. IF metadata fetching fails THEN the Metadata Worker SHALL log the error and mark the bookmark metadata status as 'failed'.
 
-5. WHEN metadata extraction is complete THEN the Metadata Worker SHALL enqueue a tag processing job for AI-based categorization.
+5. WHEN metadata extraction is complete THEN the Metadata Worker SHALL trigger tag processing for AI-based categorization.
 
 6. IF a URL returns HTTP 403, 404, or 5xx errors THEN the Metadata Worker SHALL store partial metadata and mark the fetch status accordingly.
 
@@ -101,35 +101,16 @@ The Backend API Service is a Cloudflare Workers-based REST API built with the Ho
 
 4. IF a collection slug already exists for that user THEN the Bookmark API SHALL return HTTP 409 Conflict.
 
-5. WHEN a user forks a public collection THEN the Bookmark API SHALL create a new collection, copy all bookmark links, and record the fork relationship.
+5. WHERE a collection is marked as private THE Bookmark API SHALL only allow the owner and collaborators to access it.
 
-6. WHEN a collection is forked THEN the Bookmark API SHALL increment the source collection's fork count.
+6. WHEN a user deletes a collection THEN the Bookmark API SHALL cascade delete all `collection_bookmarks` entries for that collection.
 
-7. WHERE a collection is marked as private THE Bookmark API SHALL only allow the owner and collaborators to access it.
-
-8. WHEN a user deletes a collection THEN the Bookmark API SHALL cascade delete all `collection_bookmarks` entries for that collection.
-
-### Requirement 6: Trending and Discovery
-**Objective:** As a user, I want to discover popular bookmarks and trending URLs, so that I can find high-quality content curated by the community.
-
-#### Acceptance Criteria
-
-1. WHEN a user requests GET `/api/trending` THEN the Bookmark API SHALL return URLs sorted by recent bookmark activity within the specified time range (1h, 24h, 7d, 30d).
-
-2. WHEN calculating trending scores THEN the Bookmark API SHALL weight bookmarks from high-reputation users more heavily.
-
-3. WHEN a URL is bookmarked THEN the Bookmark API SHALL update the `trending_score` field based on recency and user reputation.
-
-4. WHERE a URL receives multiple bookmarks within a short timeframe THE Bookmark API SHALL boost its trending score proportionally.
-
-5. WHEN displaying trending entries THEN the Bookmark API SHALL include aggregate data like total bookmark count and top users who bookmarked it.
-
-### Requirement 7: Tag Processing and Categorization
+### Requirement 6: Tag Processing and Categorization
 **Objective:** As the bookmark system, I want to automatically extract and categorize tags from bookmark content, so that bookmarks are organized and discoverable by topic.
 
 #### Acceptance Criteria
 
-1. WHEN a tag processing job is dequeued THEN the Tag Processor SHALL extract keywords from the page metadata and content.
+1. WHEN a tag processing job is triggered THEN the Tag Processor SHALL extract keywords from the page metadata and content.
 
 2. WHEN tags are extracted THEN the Tag Processor SHALL use Cloudflare Workers AI to categorize and suggest additional tags.
 
@@ -139,7 +120,7 @@ The Backend API Service is a Cloudflare Workers-based REST API built with the Ho
 
 5. IF a tag already exists in the `tags` table THEN the Tag Processor SHALL reuse the existing tag ID instead of creating a duplicate.
 
-### Requirement 8: Authentication and Authorization
+### Requirement 7: Authentication and Authorization
 **Objective:** As a user, I want my API requests authenticated via wallet signatures or JWT tokens, so that only I can manage my bookmarks and collections.
 
 #### Acceptance Criteria
@@ -156,7 +137,7 @@ The Backend API Service is a Cloudflare Workers-based REST API built with the Ho
 
 6. WHEN validating Ethereum addresses THEN the Auth Middleware SHALL ensure they match the regex pattern `^0x[a-fA-F0-9]{40}$`.
 
-### Requirement 9: Rate Limiting and Security
+### Requirement 8: Rate Limiting and Security
 **Objective:** As the API service, I want to enforce rate limits and input validation, so that the system remains stable and protected from abuse.
 
 #### Acceptance Criteria
@@ -173,7 +154,7 @@ The Backend API Service is a Cloudflare Workers-based REST API built with the Ho
 
 6. WHEN fetching external content THEN the Metadata Worker SHALL only access HTTP/HTTPS URLs and reject file://, ftp://, and other protocols.
 
-### Requirement 10: Database Schema and Migrations
+### Requirement 9: Database Schema and Migrations
 **Objective:** As a developer, I want a well-structured database schema with proper indexes and constraints, so that queries are performant and data integrity is maintained.
 
 #### Acceptance Criteria
@@ -188,7 +169,7 @@ The Backend API Service is a Cloudflare Workers-based REST API built with the Ho
 
 5. WHEN timestamps are stored THEN the Database Schema SHALL use ISO 8601 format (YYYY-MM-DDTHH:MM:SS.sssZ).
 
-### Requirement 11: API Response Format and Error Handling
+### Requirement 10: API Response Format and Error Handling
 **Objective:** As an API consumer, I want consistent JSON response formats and meaningful error messages, so that I can handle responses predictably.
 
 #### Acceptance Criteria
@@ -205,22 +186,18 @@ The Backend API Service is a Cloudflare Workers-based REST API built with the Ho
 
 6. WHEN returning paginated results THEN the Bookmark API SHALL include `limit`, `offset`, and `hasMore` fields in the response.
 
-### Requirement 12: Queue-Based Job Processing
-**Objective:** As the bookmark system, I want asynchronous job processing for long-running tasks, so that webhook responses are fast and metadata enrichment happens in the background.
+### Requirement 11: Background Job Processing
+**Objective:** As the bookmark system, I want asynchronous background processing for long-running tasks, so that webhook responses are fast and metadata enrichment happens without blocking.
 
 #### Acceptance Criteria
 
-1. WHEN a metadata enrichment job is queued THEN the Queue System SHALL deliver it to the Metadata Worker for processing.
+1. WHEN a webhook creates a bookmark THEN the Bookmark API SHALL use ctx.waitUntil() to trigger metadata enrichment in the background.
 
-2. WHEN processing jobs from the queue THEN the Workers SHALL support batch processing up to 10 messages at a time.
+2. WHEN background processing fails THEN the Bookmark API SHALL log errors without failing the webhook response.
 
-3. IF a job fails during processing THEN the Queue System SHALL implement exponential backoff retry logic with a maximum of 3 attempts.
+3. WHEN metadata is being fetched THEN the bookmark record SHALL have a fetch_status field indicating 'pending', 'completed', or 'failed'.
 
-4. WHEN a job exceeds the maximum retry count THEN the Queue System SHALL mark it as permanently failed and store the error.
-
-5. WHERE queue processing takes longer than 30 seconds THE Queue System SHALL timeout and retry the batch.
-
-6. WHEN jobs are created THEN the Queue System SHALL record them in the `processing_queue` table with status='pending'.
+4. IF a bookmark has fetch_status='pending' for more than 1 hour THEN the system SHALL mark it as 'failed' and log the timeout.
 
 ### Requirement 13: URL Normalization Service
 **Objective:** As the bookmark system, I want to normalize URLs consistently, so that variations of the same URL (with/without www, trailing slashes, tracking parameters) are treated as identical.
