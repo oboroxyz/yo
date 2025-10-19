@@ -1,10 +1,21 @@
 import { Hono } from 'hono';
+import { corsMiddleware } from './middleware/cors';
+import { errorHandler } from './middleware/error-handler';
+import { logger } from './middleware/logger';
+import { healthRoutes } from './routes/health';
 import type { CloudflareBindings } from './types/env';
 
 /**
  * Main Hono application with typed Cloudflare Workers environment bindings
  */
 const app = new Hono<{ Bindings: CloudflareBindings }>();
+
+// Global middleware
+app.use('*', corsMiddleware());
+app.use('*', logger());
+
+// Error handler
+errorHandler(app);
 
 /**
  * Root endpoint - returns basic API information
@@ -18,31 +29,8 @@ app.get('/', (c) => {
 });
 
 /**
- * Health check endpoint - verifies database connectivity
+ * Health check routes
  */
-app.get('/health', async (c) => {
-  try {
-    // Test database connection if available
-    if (c.env.DB) {
-      await c.env.DB.prepare('SELECT 1').first();
-    }
-
-    return c.json({
-      status: 'ok',
-      timestamp: new Date().toISOString(),
-      database: c.env.DB ? 'connected' : 'not configured',
-    });
-  } catch (error) {
-    return c.json(
-      {
-        status: 'error',
-        timestamp: new Date().toISOString(),
-        database: 'disconnected',
-        error: error instanceof Error ? error.message : 'Unknown error',
-      },
-      503
-    );
-  }
-});
+app.route('/health', healthRoutes);
 
 export default app;

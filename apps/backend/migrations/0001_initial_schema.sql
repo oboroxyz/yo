@@ -1,6 +1,6 @@
 -- Migration: Initial Schema
 -- Created: 2025-10-19
--- Description: Creates all tables for yo! Bookmark API
+-- Description: Creates all tables for yo! API
 
 -- Core bookmark data
 CREATE TABLE bookmarks (

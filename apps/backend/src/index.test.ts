@@ -1,4 +1,4 @@
-import { describe, it, expect, vi } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import app from './index';
 import type { CloudflareBindings } from './types/env';
 
@@ -21,7 +21,7 @@ describe('Hono Application Setup', () => {
 
     const json = await res.json();
     expect(json).toMatchObject({
-      name: 'yo! Bookmark API',
+      name: 'yo! API',
       version: '1.0.0',
       environment: 'development',
     });
