@@ -273,8 +273,8 @@
 
 ## Phase 7: Testing and Validation
 
-- [ ] 15. Implement unit tests for core services
-- [ ] 15.1 Test URL normalization service
+- [x] 15. Implement unit tests for core services
+- [x] 15.1 Test URL normalization service
   - Verify tracking parameter removal for all common parameters
   - Test domain-specific rules (Twitter, YouTube, GitHub)
   - Validate hash generation consistency
@@ -282,14 +282,14 @@
   - Verify query parameter sorting
   - _Requirements: 13.1, 13.2, 13.3, 13.4, 13.5, 13.6_
 
-- [ ] 15.2 Test authentication and authorization logic
+- [x] 15.2 Test authentication and authorization logic
   - Verify JWT token verification with valid and invalid tokens
   - Test Ethereum address format validation
   - Validate ownership checks for resource access
   - Test 401 and 403 error responses
   - _Requirements: 7.1, 7.2, 7.3, 7.4, 7.5, 7.6_
 
-- [ ] 15.3 Test ENS service resolution logic
+- [x] 15.3 Test ENS service resolution logic
   - Mock RPC responses for ENS name resolution
   - Test ENS avatar URL fetching
   - Verify cache hit and miss scenarios
@@ -297,8 +297,8 @@
   - Validate fallback behavior when ENS fails
   - _Requirements: 3.1, 3.2, 3.4, 3.5, 3.6, 3.7_
 
-- [ ] 16. Build integration tests for API endpoints
-- [ ] 16.1 Test bookmark creation webhook flow
+- [x] 16. Build integration tests for API endpoints
+- [x] 16.1 Test bookmark creation webhook flow
   - Send POST /webhook/eas with valid attestation
   - Verify bookmark record created in database
   - Check URL entry created and bookmark count incremented
@@ -306,7 +306,7 @@
   - Test duplicate attestation ID rejection
   - _Requirements: 1.1, 1.2, 1.3, 1.4, 1.5, 1.7_
 
-- [ ] 16.2 Test collection management endpoints
+- [x] 16.2 Test collection management endpoints
   - Create collection via POST /api/collections
   - Test slug uniqueness constraint (409 Conflict)
   - Retrieve collection via GET /api/collections/:user/:slug
@@ -314,8 +314,8 @@
   - Test collection deletion with cascade
   - _Requirements: 5.1, 5.2, 5.3, 5.4, 5.6_
 
-- [ ] 17. Implement end-to-end tests for complete workflows
-- [ ] 17.1 Test complete bookmark lifecycle
+- [x] 17. Implement end-to-end tests for complete workflows
+- [x] 17.1 Test complete bookmark lifecycle
   - Create bookmark via webhook
   - Wait for background metadata enrichment completion
   - Verify tag processing completion
@@ -323,7 +323,7 @@
   - Test URL entry shows aggregated data
   - _Requirements: 1.1, 1.2, 2.1, 2.2, 2.3, 6.1, 6.2_
 
-- [ ] 17.2 Test rate limiting enforcement
+- [x] 17.2 Test rate limiting enforcement
   - Send 100 requests within 15-minute window (should succeed)
   - Send 101st request (should return 429)
   - Wait for window expiration
@@ -354,22 +354,22 @@
 
 ## Phase 8: Documentation and Deployment Preparation
 
-- [ ] 19. Create deployment and operations documentation
-- [ ] 19.1 Document Cloudflare Workers deployment process
+- [x] 19. Create deployment and operations documentation
+- [x] 19.1 Document Cloudflare Workers deployment process
   - Create Wrangler configuration template
   - Document environment variable requirements
   - Write D1 database setup instructions
   - Document KV namespace binding setup
   - _Requirements: Infrastructure documentation_
 
-- [ ] 19.2 Document API endpoints and usage
+- [x] 19.2 Document API endpoints and usage
   - Create OpenAPI/Swagger specification
   - Document authentication requirements
   - Write example requests and responses
   - Document error codes and meanings
   - _Requirements: API documentation for consumers_
 
-- [ ] 19.3 Create monitoring and observability setup guide
+- [x] 19.3 Create monitoring and observability setup guide
   - Document health check endpoint usage
   - Create alert configuration templates
   - Write error monitoring setup instructions
