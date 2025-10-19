@@ -241,8 +241,8 @@
 
 ## Phase 6: Integration and End-to-End Flows
 
-- [ ] 13. Integrate and test complete bookmark creation flow
-- [ ] 13.1 Wire webhook to database to background processing pipeline
+- [x] 13. Integrate and test complete bookmark creation flow
+- [x] 13.1 Wire webhook to database to background processing pipeline
   - Connect webhook endpoint to bookmark service
   - Implement ctx.waitUntil() for metadata enrichment
   - Integrate user profile service with ENS resolution
@@ -250,21 +250,21 @@
   - Verify background processing completes successfully
   - _Requirements: 1.1, 1.2, 1.3, 2.1, 3.1_
 
-- [ ] 13.2 Implement URL entry aggregation integration
+- [x] 13.2 Implement URL entry aggregation integration
   - Connect bookmark creation to URL entry updates
   - Build bookmark count incrementing on new bookmarks
   - Test URL hash consistency across multiple bookmarks
   - _Requirements: 1.5, 4.5_
 
-- [ ] 14. Integrate authentication across all protected endpoints
-- [ ] 14.1 Apply authentication middleware to API routes
+- [x] 14. Integrate authentication across all protected endpoints
+- [x] 14.1 Apply authentication middleware to API routes
   - Protect all /api/collections write endpoints
   - Secure bookmark creation endpoints
   - Allow public read access to entries
   - Test JWT token validation across all endpoints
   - _Requirements: 7.1, 7.2, 7.4_
 
-- [ ] 14.2 Implement rate limiting across all routes
+- [x] 14.2 Implement rate limiting across all routes
   - Apply rate limit middleware globally to /api/* routes
   - Test rate limit enforcement with burst traffic
   - Verify KV storage updates for request tracking

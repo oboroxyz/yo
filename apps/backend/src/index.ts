@@ -2,6 +2,7 @@ import { Hono } from 'hono';
 import { corsMiddleware } from './middleware/cors';
 import { errorHandler } from './middleware/error-handler';
 import { logger } from './middleware/logger';
+import { rateLimitMiddleware } from './middleware/rate-limit';
 import { healthRoutes } from './routes/health';
 import { webhookRoutes } from './routes/webhook';
 import { bookmarkRoutes } from './routes/bookmarks';
@@ -16,6 +17,11 @@ const app = new Hono<{ Bindings: CloudflareBindings }>();
 // Global middleware
 app.use('*', corsMiddleware());
 app.use('*', logger());
+
+// Rate limiting for API routes (must come after auth for user tracking)
+// Note: Rate limiting requires userAddress in context, which is set by authMiddleware
+// For public routes, rate limiting will be skipped (no userAddress)
+app.use('/api/*', rateLimitMiddleware());
 
 // Error handler
 errorHandler(app);
