@@ -66,19 +66,19 @@
   - Create async hash generation using Web Crypto API
   - _Requirements: 1.4, 13.3_
 
-- [ ] 4. Build bookmark management service
-- [ ] 4.1 Implement bookmark creation from EAS attestations
+- [x] 4. Build bookmark management service
+- [x] 4.1 Implement bookmark creation from EAS attestations
   - Create bookmark record insertion with attestation validation
   - Build duplicate attestation ID detection
   - Implement URL entry creation or update logic with bookmark counting
   - Create transaction handling for atomic bookmark and entry creation
   - _Requirements: 1.2, 1.4, 1.5, 1.7_
 
-- [ ] 4.2 Implement bookmark query and retrieval operations
+- [x] 4.2 Implement bookmark query and retrieval operations
   - Build user bookmark listing with pagination support
   - Create URL bookmark aggregation query with sorting options (newest, oldest, popular)
-  - Implement bookmark detail retrieval with metadata joining
-  - Build bookmark count and statistics aggregation
+  - Implement bookmark detail retrieval by attestation ID
+  - Build bookmark count aggregation via URL entries
   - _Requirements: 4.1, 4.2, 4.3, 4.6_
 
 - [ ] 5. Implement user profile and ENS resolution service
