@@ -4,6 +4,7 @@ import { errorHandler } from './middleware/error-handler';
 import { logger } from './middleware/logger';
 import { healthRoutes } from './routes/health';
 import { webhookRoutes } from './routes/webhook';
+import { bookmarkRoutes } from './routes/bookmarks';
 import type { CloudflareBindings } from './types/env';
 
 /**
@@ -38,5 +39,10 @@ app.route('/health', healthRoutes);
  * Webhook routes (EAS integration)
  */
 app.route('/webhook', webhookRoutes);
+
+/**
+ * Bookmark API routes
+ */
+app.route('/api/bookmarks', bookmarkRoutes);
 
 export default app;

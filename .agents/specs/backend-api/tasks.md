@@ -116,15 +116,15 @@
   - Note: Background metadata enrichment and ENS resolution to be added in future tasks
   - _Requirements: 1.1, 1.2, 1.3, 1.5_
 
-- [ ] 7. Build bookmark API endpoints
-- [ ] 7.1 Implement bookmark listing endpoints
+- [x] 7. Build bookmark API endpoints
+- [x] 7.1 Implement bookmark listing endpoints
   - Create GET /api/bookmarks endpoint for user bookmark lists
   - Build pagination with limit and offset query parameters
   - Implement sorting by created_at timestamp
   - Include user profile data in bookmark responses
   - _Requirements: 4.1, 4.2, 4.6, 11.6_
 
-- [ ] 7.2 Implement URL entry endpoints
+- [x] 7.2 Implement URL entry endpoints
   - Create GET /api/entries/:hash endpoint for URL metadata
   - Build GET /api/entries/:hash/bookmarks for bookmark aggregation
   - Implement sorting options (newest, oldest, reputation)
