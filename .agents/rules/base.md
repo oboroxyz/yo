@@ -1,134 +1,72 @@
-# base.md
+# Claude Code Spec-Driven Development
 
-This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
+Kiro-style Spec Driven Development implementation using claude code slash commands, hooks and agents.
 
-## Repository Overview
+## Project Context
 
-This is a monorepo for the "yo!" project - an onchain browser extension and web application. The project uses Bun as the package manager and runtime, with three main applications and a shared library package.
+### Paths
+- Steering: `.agents/steering/`
+- Specs: `.agents/specs/`
+- Commands: `.agents/commands/`
 
-## Project Structure
+### Steering vs Specification
 
-```
-apps/
-├── extention/    # Browser extension (WXT + React + Tailwind)
-├── web/          # Next.js web app (deployed to Cloudflare)
-└── bookmarklet/  # Bookmarklet implementation
+**Steering** (`.agents/steering/`) - Guide AI with project-wide rules and context
+**Specs** (`.agents/specs/`) - Formalize development process for individual features
 
-packages/
-└── libs/         # Shared components, utilities, and hooks
-```
+### Active Specifications
+- Check `.agents/specs/` for active specifications
+- Use `/kiro:spec-status [feature-name]` to check progress
 
-## Development Commands
+## Development Guidelines
+- Think in English, generate responses in English
 
-### Global Commands (from root)
-```bash
-# Install dependencies
-bun install
+## Workflow
 
-# Run commands in specific workspaces
-bun @ext [command]  # Run command in extension workspace
-bun @web [command]  # Run command in web workspace
-```
+### Phase 0: Steering (Optional)
+`/kiro:steering` - Create/update steering documents
+`/kiro:steering-custom` - Create custom steering for specialized contexts
 
-### Extension Development (apps/extention)
-```bash
-# Development
-bun run dev          # Start dev server for Chrome
-bun run dev:firefox  # Start dev server for Firefox
+Note: Optional for new features or small additions. You can proceed directly to spec-init.
 
-# Build
-bun run build        # Build for Chrome
-bun run build:firefox # Build for Firefox
+### Phase 1: Specification Creation
+1. `/kiro:spec-init [detailed description]` - Initialize spec with detailed project description
+2. `/kiro:spec-requirements [feature]` - Generate requirements document
+3. `/kiro:spec-design [feature]` - Interactive: "Have you reviewed requirements.md? [y/N]"
+4. `/kiro:spec-tasks [feature]` - Interactive: Confirms both requirements and design review
 
-# Package
-bun run zip          # Create Chrome extension zip
-bun run zip:firefox  # Create Firefox extension zip
+### Phase 2: Progress Tracking
+`/kiro:spec-status [feature]` - Check current progress and phases
 
-# Type checking
-bun run compile      # Run TypeScript type checking
-```
+## Development Rules
+1. **Consider steering**: Run `/kiro:steering` before major development (optional for new features)
+2. **Follow 3-phase approval workflow**: Requirements → Design → Tasks → Implementation
+3. **Approval required**: Each phase requires human review (interactive prompt or manual)
+4. **No skipping phases**: Design requires approved requirements; Tasks require approved design
+5. **Update task status**: Mark tasks as completed when working on them
+6. **Keep steering current**: Run `/kiro:steering` after significant changes
+7. **Check spec compliance**: Use `/kiro:spec-status` to verify alignment
 
-### Web Application (apps/web)
-```bash
-# Development
-bun run dev          # Start Next.js dev server
+## Steering Configuration
 
-# Build & Deploy
-bun run build        # Build Next.js app
-bun run preview      # Build with OpenNextJS and preview
-bun run deploy       # Deploy to Cloudflare
-bun run upload       # Upload to Cloudflare
+### Current Steering Files
+Managed by `/kiro:steering` command. Updates here reflect command changes.
 
-# Type generation
-bun run cf-typegen   # Generate Cloudflare types
+### Active Steering Files
+- `product.md`: Always included - Product context and business objectives
+- `tech.md`: Always included - Technology stack and architectural decisions
+- `structure.md`: Always included - File organization and code patterns
 
-# Linting
-bun run lint         # Run Next.js linter
-```
+### Custom Steering Files
+<!-- Added by /kiro:steering-custom command -->
+<!-- Format:
+- `filename.md`: Mode - Pattern(s) - Description
+  Mode: Always|Conditional|Manual
+  Pattern: File patterns for Conditional mode
+-->
 
-### Code Quality
+### Inclusion Modes
+- **Always**: Loaded in every interaction (default)
+- **Conditional**: Loaded for specific file patterns (e.g., "*.test.js")
+- **Manual**: Reference with `@filename.md` syntax
 
-The project uses **Biome** for formatting and linting (not ESLint/Prettier):
-```bash
-# Format code using Biome
-bunx biome format --write .
-
-# Lint code using Biome
-bunx biome lint .
-
-# Check formatting and linting
-bunx biome check .
-```
-
-## Architecture
-
-### Extension (WXT Framework)
-- Built with WXT (Web Extension Toolkit)
-- React 19 with TypeScript
-- Tailwind CSS v4 with Vite plugin
-- Side panel implementation
-- Uses Wagmi for web3 functionality
-- OnchainKit integration for blockchain features
-
-### Web Application
-- Next.js 15 with App Router
-- Deployed to Cloudflare using OpenNextJS adapter
-- Tailwind CSS v4
-- Integrated with Farcaster Mini App SDK
-- Wagmi and OnchainKit for web3
-
-### Shared Libraries (@yo-box/libs)
-- Shared React components in `components/`
-- Utility functions in `utils/`:
-  - `eas.ts` - Ethereum Attestation Service utilities
-  - `ethers.ts` - Ethers.js utilities
-  - `farcaster.ts` - Farcaster integration
-  - `format.ts` - Formatting utilities
-  - `queries.ts` - Shared query logic
-- Custom hooks in `hooks/`
-
-## Key Technologies
-
-- **Runtime**: Bun (package manager and runtime)
-- **Monorepo**: Bun workspaces
-- **Linting/Formatting**: Biome (not ESLint/Prettier)
-- **Web3**: Wagmi, Viem, Ethers.js, OnchainKit
-- **UI**: React 19, Tailwind CSS v4
-- **Extension Framework**: WXT
-- **Web Framework**: Next.js 15
-- **Deployment**: Cloudflare (for web app)
-
-## Configuration Files
-
-- `biome.json` - Code formatting and linting rules
-- `tsconfig.json` - TypeScript configuration (root and per-app)
-- `wxt.config.ts` - Extension configuration
-- `next.config.ts` - Next.js configuration
-- `open-next.config.ts` - OpenNextJS Cloudflare adapter config
-
-## Important Notes
-
-- The extension requires proper setup of EAS SDK (Ethereum Attestation Service)
-- The web app uses Cloudflare-specific features via OpenNextJS
-- All packages use workspace protocol for internal dependencies (`workspace:*`)
-- No test scripts are currently configured in the project
