@@ -45,6 +45,12 @@ describe('Bookmark Service', () => {
         run: vi.fn().mockResolvedValue({ success: true }),
       };
 
+      // Mock bookmark_metadata insertion
+      const metadataStmt = {
+        bind: vi.fn().mockReturnThis(),
+        run: vi.fn().mockResolvedValue({ success: true }),
+      };
+
       // Mock URL entry insertion
       const urlEntryInsertStmt = {
         bind: vi.fn().mockReturnThis(),
@@ -54,6 +60,7 @@ describe('Bookmark Service', () => {
       (mockDB.prepare)
         .mockReturnValueOnce(urlEntryStmt)
         .mockReturnValueOnce(bookmarkStmt)
+        .mockReturnValueOnce(metadataStmt)
         .mockReturnValueOnce(urlEntryInsertStmt);
 
       const result = await createBookmark(mockDB, input);
@@ -125,6 +132,12 @@ describe('Bookmark Service', () => {
         run: vi.fn().mockResolvedValue({ success: true }),
       };
 
+      // Mock bookmark_metadata insertion
+      const metadataStmt = {
+        bind: vi.fn().mockReturnThis(),
+        run: vi.fn().mockResolvedValue({ success: true }),
+      };
+
       // Mock URL entry update (increment count)
       const urlEntryUpdateStmt = {
         bind: vi.fn().mockReturnThis(),
@@ -134,6 +147,7 @@ describe('Bookmark Service', () => {
       (mockDB.prepare)
         .mockReturnValueOnce(urlEntryStmt)
         .mockReturnValueOnce(bookmarkStmt)
+        .mockReturnValueOnce(metadataStmt)
         .mockReturnValueOnce(urlEntryUpdateStmt);
 
       const result = await createBookmark(mockDB, input);

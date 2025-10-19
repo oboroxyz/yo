@@ -11,6 +11,7 @@ import type { CloudflareBindings } from '../types/env';
 import { createBookmark } from '../services/bookmark';
 import { getUserProfile, createUserProfile } from '../services/user-profile';
 import { formatSuccess, formatError } from '../utils/response';
+import { enrichMetadata } from '../workers/metadata-enrichment';
 
 /**
  * EAS Webhook payload schema
@@ -66,7 +67,24 @@ webhookRoutes.post(
 
       console.log(`Created bookmark ${bookmark.id} from attestation ${payload.attestationId}`);
 
-      // TODO: Trigger background metadata enrichment using ctx.waitUntil()
+      // Trigger background metadata enrichment using ctx.waitUntil()
+      // In test environment, executionCtx may not be available - skip background processing
+      try {
+        c.executionCtx.waitUntil(
+          enrichMetadata(
+            {
+              bookmarkId: bookmark.id,
+              url: bookmark.url,
+              urlHash: bookmark.url_hash,
+            },
+            c.env.DB
+          )
+        );
+      } catch (error) {
+        // ExecutionContext not available (test environment)
+        console.log('[Webhook] Skipping background metadata enrichment (no ExecutionContext)');
+      }
+
       // TODO: Trigger ENS resolution in background if profile has no ENS data
 
       return c.json(

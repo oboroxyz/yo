@@ -190,15 +190,15 @@
 
 ## Phase 5: Background Processing (Single Worker Architecture)
 
-- [ ] 11. Build metadata enrichment background processing
-- [ ] 11.1 Implement background metadata enrichment using ctx.waitUntil()
+- [x] 11. Build metadata enrichment background processing
+- [x] 11.1 Implement background metadata enrichment using ctx.waitUntil()
   - Create metadata enrichment function triggered from webhook via ctx.waitUntil()
   - Use ExecutionContext.waitUntil() for non-blocking execution within same worker
   - Set fetch_status to 'pending' when bookmark is created
   - Update fetch_status to 'completed' or 'failed' after processing
   - _Requirements: 11.1, 11.2, 11.3_
 
-- [ ] 11.2 Implement external URL fetching with safety controls
+- [x] 11.2 Implement external URL fetching with safety controls
   - Create fetch wrapper with 10-second timeout using AbortController
   - Implement HTTP/HTTPS protocol whitelist validation
   - Build content size limit enforcement (5MB maximum)
@@ -206,7 +206,7 @@
   - Log fetch failures and partial metadata storage
   - _Requirements: 2.1, 2.6, 2.7, 2.8_
 
-- [ ] 11.3 Build Open Graph and metadata parsing
+- [x] 11.3 Build Open Graph and metadata parsing
   - Create HTML parser extracting Open Graph tags
   - Implement meta description and title extraction
   - Build favicon URL detection and validation
@@ -214,7 +214,7 @@
   - Store extracted metadata in bookmark_metadata table with idempotent upsert
   - _Requirements: 2.2, 2.3_
 
-- [ ] 11.4 Implement metadata storage and inline tag processing
+- [x] 11.4 Implement metadata storage and inline tag processing
   - Build bookmark_metadata upsert operation (idempotent, ON CONFLICT handling)
   - Update last_fetched_at timestamp and fetch_status='completed'
   - Call tag processing function inline within same execution context (not separate worker)

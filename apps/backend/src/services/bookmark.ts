@@ -118,6 +118,15 @@ export async function createBookmark(db: D1Database, input: CreateBookmarkInput)
       )
       .run();
 
+    // Create bookmark_metadata record with pending status
+    await db
+      .prepare(
+        `INSERT INTO bookmark_metadata (bookmark_id, url_hash, fetch_status, last_fetched_at)
+         VALUES (?, ?, 'pending', ?)`
+      )
+      .bind(bookmarkId, urlHash, now)
+      .run();
+
     if (existingUrlEntry) {
       // Update existing URL entry: increment count, update last_bookmarked_at
       await db
