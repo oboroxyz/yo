@@ -1,8 +1,8 @@
 "use client";
 import { BookmarksSimpleIcon, FoldersIcon } from "@phosphor-icons/react";
 import ClipLists from "@yo-box/extension/components/ClipLists";
+import DarkModeButton from "@yo-box/extension/components/DarkModeButton";
 import useClips from "@yo-box/extension/hooks/useClips";
-import DarkModeButton from "@yo-box/libs/components/DarkModeButton";
 import { normalize } from 'viem/ens';
 import { useEnsAddress } from 'wagmi';
 
@@ -22,8 +22,8 @@ export default function UserPage({ params }: { params: { uid: string } }) {
       </div>
       <div>
         <ul className="*:-ml-1 grid min-h-10 w-full grid-cols-3 font-sm *:flex *:h-full *:items-center *:justify-center *:gap-0.5 *:border-b-2">
-          <li className="border-accent font-medium"><BookmarksSimpleIcon size={24} weight="duotone" />Clips</li>
-          <li><FoldersIcon size={24} weight="duotone" />Collections</li>
+          <li className="border-current font-medium"><BookmarksSimpleIcon size={24} weight="duotone" /><span className="xs:block hidden">Clips</span></li>
+          <li><FoldersIcon size={24} weight="duotone" /><span className="xs:block hidden">Collections</span></li>
           <li></li>
         </ul>
         <ClipLists data={data?.attestations ?? []} variant="me" isLoading={isLoading} />

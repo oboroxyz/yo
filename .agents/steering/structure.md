@@ -196,8 +196,8 @@ packages/libs/
 #### Workspace Dependencies
 ```typescript
 // From web app or extension to shared libs
-import { DarkModeButton } from '@yo-box/libs/components/DarkModeButton'
-import { useDarkMode } from '@yo-box/libs/hooks/useDarkMode'
+import { DarkModeButton } from '@yo-box/extension/components/DarkModeButton'
+import { useDarkMode } from '@yo-box/extension/hooks/useDarkMode'
 import { attestBookmark } from '@yo-box/libs/utils/eas'
 ```
 
@@ -492,7 +492,7 @@ packages/libs/components/NewComponent.tsx
 packages/libs/index.ts: export * from './components/NewComponent'
 
 # 3. Use in apps
-import { NewComponent } from '@yo-box/libs/components/NewComponent'
+import { NewComponent } from '@yo-box/extension/components/NewComponent'
 ```
 
 ## Future Structure Considerations

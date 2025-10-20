@@ -1,14 +1,14 @@
 "use client";
 import {
-    BookmarksSimpleIcon,
-    ChatTeardropTextIcon,
-    ExamIcon,
-    PuzzlePieceIcon,
-    RocketLaunchIcon,
+  BookmarksSimpleIcon,
+  ChatTeardropTextIcon,
+  ExamIcon,
+  PuzzlePieceIcon,
+  RocketLaunchIcon,
 } from "@phosphor-icons/react";
-import DarkModeButton from "@yo-box/libs/components/DarkModeButton";
-import FCIcon from "@yo-box/libs/components/svg/FC";
-import LogoIcon from "@yo-box/libs/components/svg/Logo";
+import DarkModeButton from "@yo-box/extension/components/DarkModeButton";
+import FCIcon from "@yo-box/extension/components/svg/FC";
+import LogoIcon from "@yo-box/extension/components/svg/Logo";
 
 const LIST = [
   { icon: <BookmarksSimpleIcon weight="bold" size={22} />, text: "Clips" },

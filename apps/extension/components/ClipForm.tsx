@@ -1,7 +1,7 @@
 import { useEthersSigner } from "@/hooks/useEthersSigner";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { ChatTextIcon, PlusIcon, ShareNetworkIcon, TagSimpleIcon, XIcon } from "@phosphor-icons/react";
-import { toastManager } from "@yo-box/libs/components/ui/Toast";
+import { toastManager } from "@yo-box/extension/components/ui/Toast";
 import { attestClip } from "@yo-box/libs/utils/eas";
 import { formatClipCast, openWarpcastComposer } from "@yo-box/libs/utils/farcaster";
 import { type KeyboardEvent, useEffect, useState } from "react";

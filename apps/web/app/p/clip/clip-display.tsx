@@ -1,8 +1,8 @@
 "use client";
-import DarkModeButton from "@yo-box/libs/components/DarkModeButton";
-import { ArrowUpRightIcon, ScissorsIcon, TagIcon } from "@phosphor-icons/react";
-import { useEffect } from "react";
 import sdk from "@farcaster/minikit-react-sdk";
+import { ArrowUpRightIcon, ScissorsIcon, TagIcon } from "@phosphor-icons/react";
+import DarkModeButton from "@yo-box/extension/components/DarkModeButton";
+import { useEffect } from "react";
 
 type ClipDisplayProps = {
   url: string;
@@ -27,7 +27,7 @@ export default function ClipDisplay({ url, comment, tags }: ClipDisplayProps) {
       <div className="container mx-auto max-w-2xl px-4 py-8">
         {/* Header */}
         <div className="mb-8 text-center">
-          <div className="inline-flex items-center gap-2 text-4xl font-bold mb-2">
+          <div className="mb-2 inline-flex items-center gap-2 font-bold text-4xl">
             <ScissorsIcon size={40} weight="fill" className="text-purple-600" />
             <span>[yo!]</span>
           </div>
@@ -35,11 +35,11 @@ export default function ClipDisplay({ url, comment, tags }: ClipDisplayProps) {
         </div>
 
         {/* Main Card */}
-        <div className="bg-white dark:bg-gray-800 rounded-2xl shadow-xl overflow-hidden">
+        <div className="overflow-hidden rounded-2xl bg-white shadow-xl dark:bg-gray-800">
           {/* Comment Section */}
           {comment && (
-            <div className="p-6 border-b border-gray-200 dark:border-gray-700">
-              <p className="text-lg italic text-gray-700 dark:text-gray-300">
+            <div className="border-gray-200 border-b p-6 dark:border-gray-700">
+              <p className="text-gray-700 text-lg italic dark:text-gray-300">
                 "{comment}"
               </p>
             </div>
@@ -51,17 +51,17 @@ export default function ClipDisplay({ url, comment, tags }: ClipDisplayProps) {
               href={url}
               target="_blank"
               rel="noopener noreferrer"
-              className="group flex items-start justify-between gap-4 p-4 rounded-lg border-2 border-gray-200 dark:border-gray-600 hover:border-purple-400 dark:hover:border-purple-500 transition-colors"
+              className="group flex items-start justify-between gap-4 rounded-lg border-2 border-gray-200 p-4 transition-colors hover:border-purple-400 dark:border-gray-600 dark:hover:border-purple-500"
             >
-              <div className="flex-1 min-w-0">
-                <p className="text-sm text-gray-500 dark:text-gray-400 mb-1">Original URL</p>
-                <p className="text-base font-medium text-gray-900 dark:text-gray-100 break-all">
+              <div className="min-w-0 flex-1">
+                <p className="mb-1 text-gray-500 text-sm dark:text-gray-400">Original URL</p>
+                <p className="break-all font-medium text-base text-gray-900 dark:text-gray-100">
                   {url}
                 </p>
               </div>
               <ArrowUpRightIcon
                 size={24}
-                className="text-gray-400 group-hover:text-purple-600 transition-colors flex-shrink-0 mt-1"
+                className="mt-1 flex-shrink-0 text-gray-400 transition-colors group-hover:text-purple-600"
               />
             </a>
           </div>
@@ -69,15 +69,15 @@ export default function ClipDisplay({ url, comment, tags }: ClipDisplayProps) {
           {/* Tags Section */}
           {tagList.length > 0 && (
             <div className="px-6 pb-6">
-              <div className="flex items-center gap-2 mb-3">
+              <div className="mb-3 flex items-center gap-2">
                 <TagIcon size={20} className="text-gray-500" />
-                <span className="text-sm text-gray-500 dark:text-gray-400">Tags</span>
+                <span className="text-gray-500 text-sm dark:text-gray-400">Tags</span>
               </div>
               <div className="flex flex-wrap gap-2">
                 {tagList.map((tag, index) => (
                   <span
                     key={index}
-                    className="inline-flex items-center px-3 py-1 bg-purple-100 dark:bg-purple-900 text-purple-700 dark:text-purple-300 rounded-full text-sm font-medium"
+                    className="inline-flex items-center rounded-full bg-purple-100 px-3 py-1 font-medium text-purple-700 text-sm dark:bg-purple-900 dark:text-purple-300"
                   >
                     #{tag}
                   </span>
@@ -91,7 +91,7 @@ export default function ClipDisplay({ url, comment, tags }: ClipDisplayProps) {
         <div className="mt-8 flex justify-center gap-4">
           <a
             href={`https://yo.box/p/${sdk?.context?.user?.fid || "clips"}`}
-            className="px-6 py-3 bg-purple-600 text-white rounded-lg hover:bg-purple-700 transition-colors font-medium"
+            className="rounded-lg bg-purple-600 px-6 py-3 font-medium text-white transition-colors hover:bg-purple-700"
           >
             View All Clips
           </a>
@@ -99,7 +99,7 @@ export default function ClipDisplay({ url, comment, tags }: ClipDisplayProps) {
             href={url}
             target="_blank"
             rel="noopener noreferrer"
-            className="px-6 py-3 border-2 border-purple-600 text-purple-600 dark:text-purple-400 rounded-lg hover:bg-purple-50 dark:hover:bg-purple-900/20 transition-colors font-medium"
+            className="rounded-lg border-2 border-purple-600 px-6 py-3 font-medium text-purple-600 transition-colors hover:bg-purple-50 dark:text-purple-400 dark:hover:bg-purple-900/20"
           >
             Visit URL
           </a>

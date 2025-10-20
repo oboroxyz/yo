@@ -1,7 +1,7 @@
 // import { getConfig } from '@/lib/wagmi';
 // import { OnchainKitProvider } from '@coinbase/onchainkit';
 // import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import Toast from "@yo-box/libs/components/ui/Toast";
+import Toast from "@yo-box/extension/components/ui/Toast";
 // import { useState } from 'react';
 import { Outlet } from 'react-router';
 // import { base } from 'viem/chains';

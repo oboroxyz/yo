@@ -29,7 +29,13 @@
 }
 
 @layer components {
-  .border-accent {
+  .border-current {
     @apply border-black dark:border-zinc-50;
+  }
+  .text-moderate {
+    @apply text-black/70 dark:text-zinc-50/70;
+  }
+  .bg-moderate {
+    @apply bg-gray-400/20;
   }
 }
