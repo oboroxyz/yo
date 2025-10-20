@@ -7,7 +7,7 @@ A decentralized bookmark management system that registers bookmarks on-chain via
 ## Architecture Components
 
 ### 1. Frontend Applications
-- **Browser Extension** (`apps/extention/`): Primary interface for capturing bookmarks
+- **Browser Extension** (`apps/extension/`): Primary interface for capturing bookmarks
 - **Web App** (`apps/web/`): Dashboard for managing and viewing bookmarks and Farcaster integration for social bookmark sharing
 
 ### 2. On-Chain Layer

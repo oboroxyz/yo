@@ -6,7 +6,7 @@
 yo/                           # Monorepo root
 ├── apps/                     # Application packages (web, extension, bookmarklet)
 │   ├── web/                  # Next.js web application
-│   ├── extention/            # Browser extension (WXT)
+│   ├── extension/            # Browser extension (WXT)
 │   └── bookmarklet/          # Bookmarklet script
 ├── packages/                 # Shared library packages
 │   └── libs/                 # Common utilities and components
@@ -80,12 +80,12 @@ apps/web/
 - `/api/attestation/[uid]` - Query EAS attestations
 - `/api/frame` - Farcaster frame interactions
 
-### Browser Extension (`apps/extention/`)
+### Browser Extension (`apps/extension/`)
 
 WXT-based browser extension with sidepanel support.
 
 ```
-apps/extention/
+apps/extension/
 ├── entrypoints/              # Extension entry points
 │   ├── background.ts         # Service worker / background script
 │   ├── content/              # Content script (injected into pages)
@@ -234,15 +234,15 @@ export async function submitBookmark(data: FormData) { ... }
 
 ### File Naming Conventions
 
-| Type | Convention | Example |
-|------|-----------|---------|
-| React Components | PascalCase.tsx | `BookmarkForm.tsx` |
-| Utility Functions | camelCase.ts | `formatDate.ts` |
-| Hooks | useCamelCase.ts | `useDarkMode.ts` |
-| Types/Interfaces | PascalCase.ts | `BookmarkData.ts` |
-| API Routes | kebab-case/route.ts | `api/auth/route.ts` |
-| Config Files | kebab-case.config.ts | `wxt.config.ts` |
-| Constants | UPPER_SNAKE_CASE | `EAS_CONTRACT_ADDRESS` |
+| Type              | Convention           | Example                |
+| ----------------- | -------------------- | ---------------------- |
+| React Components  | PascalCase.tsx       | `BookmarkForm.tsx`     |
+| Utility Functions | camelCase.ts         | `formatDate.ts`        |
+| Hooks             | useCamelCase.ts      | `useDarkMode.ts`       |
+| Types/Interfaces  | PascalCase.ts        | `BookmarkData.ts`      |
+| API Routes        | kebab-case/route.ts  | `api/auth/route.ts`    |
+| Config Files      | kebab-case.config.ts | `wxt.config.ts`        |
+| Constants         | UPPER_SNAKE_CASE     | `EAS_CONTRACT_ADDRESS` |
 
 ### Directory Naming
 - **Components**: `components/` (lowercase, plural)

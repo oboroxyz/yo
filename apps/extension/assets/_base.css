@@ -12,3 +12,24 @@
   --text-xxs: 0.625rem;
   --text-xxs-line-height: 0.7rem;
 }
+
+@layer base {
+  *,
+  ::after,
+  ::before,
+  ::backdrop,
+  ::file-selector-button {
+    @apply border-slate-500/40 outline-none;
+  }
+
+  html,
+  body {
+    @apply bg-zinc-50 text-black dark:bg-slate-800 dark:text-zinc-50 min-h-screen;
+  }
+}
+
+@layer components {
+  .border-accent {
+    @apply border-black dark:border-zinc-50;
+  }
+}

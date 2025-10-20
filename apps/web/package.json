@@ -20,6 +20,7 @@
     "@phosphor-icons/react": "^2.1.10",
     "@tailwindcss/postcss": "^4.1.13",
     "@tanstack/react-query": "^5.81.5",
+    "@yo-box/extension": "workspace:*",
     "@yo-box/libs": "workspace:*",
     "next": "15.3.4",
     "postcss": "^8.5.6",

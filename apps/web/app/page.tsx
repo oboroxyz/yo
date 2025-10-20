@@ -1,10 +1,10 @@
 "use client";
 import {
-  BookmarksSimpleIcon,
-  ChatTeardropTextIcon,
-  ExamIcon,
-  PuzzlePieceIcon,
-  RocketLaunchIcon,
+    BookmarksSimpleIcon,
+    ChatTeardropTextIcon,
+    ExamIcon,
+    PuzzlePieceIcon,
+    RocketLaunchIcon,
 } from "@phosphor-icons/react";
 import DarkModeButton from "@yo-box/libs/components/DarkModeButton";
 import FCIcon from "@yo-box/libs/components/svg/FC";
@@ -58,7 +58,7 @@ export default function Home() {
                 <p className="font-bold text-lg uppercase">Coming Soon</p>
                 <p className="flex items-center justify-center">
                   <PuzzlePieceIcon size={24} weight="bold" />
-                  &nbsp;Browser extention&nbsp;+&nbsp;
+                  &nbsp;Browser extension&nbsp;+&nbsp;
                   <FCIcon className="w-6" />
                   &nbsp;Mini App
                 </p>

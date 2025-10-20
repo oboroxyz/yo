@@ -14,13 +14,13 @@ export default function BookmarkLists({
   isLoading?: boolean
 }) {
   if (isLoading) {
-    return <SpinnerGapIcon size={24} className="mx-auto my-12 animate-spin text-black/50" />
+    return <SpinnerGapIcon size={32} className="mx-auto my-12 animate-spin text-main" />
   }
 
   return data && data.length > 0 ? (
-    <ul className="w-full border-black/50 border-t">
+    <ul className="w-full border-t">
       {data?.map((item) => (
-        <li key={item.id} className="min-h-10 border-black/50 border-b px-3 py-2 leading-5">
+        <li key={item.id} className="min-h-10 border-b px-3 py-2 leading-5">
           {variant === 'url' && (
             <div className="flex flex-col space-y-1">
               <div className="flex items-center gap-1">

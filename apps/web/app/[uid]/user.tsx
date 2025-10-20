@@ -1,9 +1,18 @@
 "use client";
-import { Tabs } from '@base-ui-components/react/tabs';
+import { BookmarksSimpleIcon, FoldersIcon } from "@phosphor-icons/react";
+import BookmarkLists from "@yo-box/extension/components/BookmarkLists";
+import useBookmarks from "@yo-box/extension/hooks/useBookmarks";
 import DarkModeButton from "@yo-box/libs/components/DarkModeButton";
+import { normalize } from 'viem/ens';
+import { useEnsAddress } from 'wagmi';
 
 export default function UserPage({ params }: { params: { uid: string } }) {
   const { uid } = params;
+  const _address = useEnsAddress({
+    name: normalize(uid),
+  })
+  const { data, isLoading } = useBookmarks({ attester: '0x79644701D0e1Ba5b196dE910D34C2Eec2bF2872a' })
+
   return (
     <div>
       <DarkModeButton />
@@ -12,14 +21,12 @@ export default function UserPage({ params }: { params: { uid: string } }) {
         <p className="font-bold">{uid}</p>
       </div>
       <div>
-      <Tabs.Root>
-        <Tabs.List className="relative z-10 border-black border-b">
-          <Tabs.Tab value="bookmarks" className="flex min-h-12 items-center justify-center px-2">Bookmarks</Tabs.Tab>
-          <Tabs.Tab value="comments" className="flex min-h-12 items-center justify-center px-2">Comments</Tabs.Tab>
-          <Tabs.Indicator className="-translate-y-1/2 absolute top-1/2 left-0 z-[-1] h-6 w-[var(--active-tab-width)] translate-x-[var(--active-tab-left)] rounded-sm bg-gray-100 transition-all duration-200 ease-in-out" />
-        </Tabs.List>
-        <Tabs.Panel />
-      </Tabs.Root>
+        <ul className="*:-ml-1 grid min-h-8 w-full grid-cols-3 font-sm *:flex *:h-full *:items-center *:justify-center *:gap-0.5 *:border-b-2">
+          <li className="border-accent font-medium"><BookmarksSimpleIcon size={24} weight="duotone" />Clips</li>
+          <li><FoldersIcon size={24} weight="duotone" />Collections</li>
+          <li></li>
+        </ul>
+        <BookmarkLists data={data?.attestations ?? []} variant="me" isLoading={isLoading} />
       </div>
     </div>
   );

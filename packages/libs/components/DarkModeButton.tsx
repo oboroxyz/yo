@@ -34,7 +34,7 @@ export default function DarkModeMenu() {
       </Menu.Trigger>
       <Menu.Portal>
         <Menu.Positioner className="outline-none" align="end" sideOffset={8}>
-          <Menu.Popup className="flex min-w-30 flex-col gap-1 shadow-xl">
+          <Menu.Popup className="z-50 flex min-w-30 flex-col gap-1 shadow-xl">
             {OPTIONS.map((option) => (
               <Menu.Item key={option.value} className="w-full">
                 <button
