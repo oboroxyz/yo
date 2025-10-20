@@ -1,6 +1,6 @@
 "use client";
 import DarkModeButton from "@yo-box/libs/components/DarkModeButton";
-import { ArrowUpRightIcon, BookmarkIcon, CalendarIcon, TagIcon, UserIcon } from "@phosphor-icons/react";
+import { ArrowUpRightIcon, ScissorsIcon, CalendarIcon, TagIcon, UserIcon } from "@phosphor-icons/react";
 import { useEffect, useState } from "react";
 
 type AttestationData = {
@@ -75,7 +75,7 @@ export default function PostsPage({ uid }: { uid: string }) {
     return (
       <div className="min-h-screen flex items-center justify-center">
         <div className="text-center">
-          <BookmarkIcon size={48} className="text-gray-400 mx-auto mb-4" />
+          <ScissorsIcon size={48} className="text-gray-400 mx-auto mb-4" />
           <h2 className="text-xl font-semibold text-gray-700 mb-2">Attestation Not Found</h2>
           <p className="text-gray-500">{error || "This attestation does not exist"}</p>
         </div>
@@ -92,8 +92,8 @@ export default function PostsPage({ uid }: { uid: string }) {
       {/* Header */}
       <div className="container mx-auto max-w-3xl px-4 py-8">
         <div className="flex items-center gap-3 mb-8">
-          <BookmarkIcon size={32} weight="fill" className="text-purple-600" />
-          <h1 className="text-2xl font-bold">Bookmark Attestation</h1>
+          <ScissorsIcon size={32} weight="fill" className="text-purple-600" />
+          <h1 className="text-2xl font-bold">Clip Attestation</h1>
         </div>
 
         {/* Main Card */}
@@ -112,11 +112,11 @@ export default function PostsPage({ uid }: { uid: string }) {
             <p className="font-mono text-sm break-all">{uid}</p>
           </div>
 
-          {/* Bookmark Content */}
+          {/* Clip Content */}
           <div className="p-6 space-y-6">
             {/* URL */}
             <div>
-              <label className="text-sm text-gray-500 dark:text-gray-400 mb-2 block">Bookmarked URL</label>
+              <label className="text-sm text-gray-500 dark:text-gray-400 mb-2 block">Clipped URL</label>
               <a
                 href={attestation.data.url}
                 target="_blank"

@@ -5,11 +5,13 @@ import type { Signer } from 'ethers'
 export const EAS_CONTRACT_ADDRESS = '0x4200000000000000000000000000000000000021'
 // TODO: Deploy schema on Base Sepolia and update this UID
 // This schema UID might be from Base mainnet - verify it exists on Base Sepolia
-export const BOOKMARK_SCHEMA_UID = '0x82f0c11a0ce7f9202213b65d62e78f49334263a71275d23f16ea5b806a6e8438'
+export const CLIP_SCHEMA_UID = '0x82f0c11a0ce7f9202213b65d62e78f49334263a71275d23f16ea5b806a6e8438'
+// Legacy export for backward compatibility
+export const BOOKMARK_SCHEMA_UID = CLIP_SCHEMA_UID
 
 const eas = new EAS(EAS_CONTRACT_ADDRESS)
 
-export const attestBookmark = async (signer: Signer, url: string, comment: string, tags: string) => {
+export const attestClip = async (signer: Signer, url: string, comment: string, tags: string) => {
   try {
     await eas.connect(signer)
 
@@ -22,7 +24,7 @@ export const attestBookmark = async (signer: Signer, url: string, comment: strin
     ])
 
     const tx = await eas.attest({
-      schema: BOOKMARK_SCHEMA_UID,
+      schema: CLIP_SCHEMA_UID,
       data: {
         recipient: await signer.getAddress(),
         expirationTime: 0n,
@@ -33,6 +35,9 @@ export const attestBookmark = async (signer: Signer, url: string, comment: strin
     const newAttestationUID = await tx.wait()
     return newAttestationUID
   } catch (error) {
-    console.error('Error attesting bookmark:', error)
+    console.error('Error attesting clip:', error)
   }
 }
+
+// Legacy export for backward compatibility
+export const attestBookmark = attestClip

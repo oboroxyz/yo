@@ -11,7 +11,7 @@ import FCIcon from "@yo-box/libs/components/svg/FC";
 import LogoIcon from "@yo-box/libs/components/svg/Logo";
 
 const LIST = [
-  { icon: <BookmarksSimpleIcon weight="bold" size={22} />, text: "Bookmarks" },
+  { icon: <BookmarksSimpleIcon weight="bold" size={22} />, text: "Clips" },
   { icon: <ChatTeardropTextIcon weight="bold" size={22} />, text: "Reviews" },
   { icon: <ExamIcon weight="bold" size={22} />, text: "Reputations" },
   { icon: <RocketLaunchIcon weight="bold" size={22} />, text: "..." },

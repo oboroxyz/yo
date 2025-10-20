@@ -1,7 +1,7 @@
-import BookmarkLists from '@/components/BookmarkLists'
+import ClipLists from '@/components/ClipLists'
 import { HeaderNav } from '@/components/Layout'
 import TabInfo from '@/components/TabInfo'
-import useBookmarks from '@yo-box/libs/hooks/useBookmarks'
+import useClips from '@/hooks/useClips'
 import { useEffect, useState } from 'react'
 import { browser } from 'wxt/browser'
 
@@ -14,14 +14,14 @@ export default function List() {
     })
   }, [])
 
-  const { data, isLoading } = useBookmarks({ url })
+  const { data, isLoading } = useClips({ url })
 
   return (
     <div>
       <HeaderNav />
       <div className="mt-10">
         <TabInfo />
-        <BookmarkLists data={data?.attestations ?? []} variant="url" isLoading={isLoading} />
+        <ClipLists data={data?.attestations ?? []} variant="url" isLoading={isLoading} />
       </div>
     </div>
   )

@@ -2,7 +2,7 @@ import "@/assets/content.css";
 import { CaretLeftIcon, FilePlusIcon, TextIndentIcon } from '@phosphor-icons/react';
 
 const MENU = [
-  { title: "Bookmark", icon: <FilePlusIcon weight="bold" size={22} />, route: '/add' },
+  { title: "Clip", icon: <FilePlusIcon weight="bold" size={22} />, route: '/add' },
   { title: "List", icon: <TextIndentIcon weight="bold" size={22} />, route: '/list' },
 ];
 

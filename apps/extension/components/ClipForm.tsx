@@ -2,15 +2,15 @@ import { useEthersSigner } from "@/hooks/useEthersSigner";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { ChatTextIcon, PlusIcon, ShareNetworkIcon, TagSimpleIcon, XIcon } from "@phosphor-icons/react";
 import { toastManager } from "@yo-box/libs/components/ui/Toast";
-import { attestBookmark } from "@yo-box/libs/utils/eas";
-import { formatBookmarkCast, openWarpcastComposer } from "@yo-box/libs/utils/farcaster";
+import { attestClip } from "@yo-box/libs/utils/eas";
+import { formatClipCast, openWarpcastComposer } from "@yo-box/libs/utils/farcaster";
 import { type KeyboardEvent, useEffect, useState } from "react";
 import { useForm } from "react-hook-form";
 import { baseSepolia } from "viem/chains";
 import { browser } from "wxt/browser";
 import { z } from "zod";
 
-export default function BookmarkForm() {
+export default function ClipForm() {
   const schema = z.object({
     url: z.string().min(1),
     comment: z.string().max(256).optional(),
@@ -71,7 +71,7 @@ export default function BookmarkForm() {
   const onSubmit = async (data: Schema) => {
     try {
       if (signer && data?.url) {
-        const attestId = await attestBookmark(
+        const attestId = await attestClip(
           signer,
           data.url,
           data?.comment ?? "",
@@ -84,14 +84,14 @@ export default function BookmarkForm() {
           // Use the EAS attestation UID in the embed URL
           const embedUrl = `${window.location.origin.replace("extension", "web")}/p/${attestId}`;
 
-          const castText = formatBookmarkCast(data.url, data.comment, data.tags);
+          const castText = formatClipCast(data.url, data.comment, data.tags);
 
           // Open Warpcast composer with the Mini App embed URL pointing to the attestation
           openWarpcastComposer(castText, embedUrl);
 
           toastManager.add({
             title: "📢 POSTING",
-            description: "Opening Warpcast to share your bookmark attestation",
+            description: "Opening Warpcast to share your clip attestation",
           });
         }
       }

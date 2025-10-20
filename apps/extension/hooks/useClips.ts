@@ -1,5 +1,5 @@
 import { useQuery } from '@tanstack/react-query'
-import { BOOKMARK_SCHEMA_UID } from '@yo-box/libs/utils/eas'
+import { CLIP_SCHEMA_UID } from '@yo-box/libs/utils/eas'
 import {
   AttestationsQuery,
   type AttestationsResponse,
@@ -8,23 +8,23 @@ import {
 } from '@yo-box/libs/utils/queries'
 import { request } from 'graphql-request'
 
-interface UseBookmarksOptions {
+interface UseClipsOptions {
   url?: string
   attester?: string
   includeRevoked?: boolean
 }
 
-export default function useBookmarks(options?: UseBookmarksOptions) {
+export default function useClips(options?: UseClipsOptions) {
   const { url, attester, includeRevoked = false } = options || {}
 
   const { data, isLoading, isError } = useQuery({
-    queryKey: [BOOKMARK_SCHEMA_UID, { url, attester, includeRevoked }],
+    queryKey: [CLIP_SCHEMA_UID, { url, attester, includeRevoked }],
     queryFn: async () => {
       const res = await request<AttestationsResponse>(
         'https://base-sepolia.easscan.org/graphql',
         AttestationsQuery,
         {
-          schemaId: BOOKMARK_SCHEMA_UID,
+          schemaId: CLIP_SCHEMA_UID,
           url: url || undefined,
           attester: attester || undefined,
           revoked: includeRevoked ? undefined : false

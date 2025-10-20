@@ -16,7 +16,7 @@ type FarcasterFrameOptions = {
 };
 
 /**
- * Create a Mini App embed URL for a bookmarked link
+ * Create a Mini App embed URL for a clipped link
  * Following Farcaster Mini App specification
  */
 export function createMiniAppEmbedUrl(options: FarcasterFrameOptions): string {
@@ -30,7 +30,7 @@ export function createMiniAppEmbedUrl(options: FarcasterFrameOptions): string {
   });
 
   // Return the posts page URL which will have proper Mini App metadata
-  return `${baseUrl}/p/bookmark?${params.toString()}`;
+  return `${baseUrl}/p/clip?${params.toString()}`;
 }
 
 /**
@@ -55,11 +55,11 @@ export function openWarpcastComposer(text: string, embedUrl?: string) {
 }
 
 /**
- * Format bookmark text for Farcaster post with Mini App embed
+ * Format clip text for Farcaster post with Mini App embed
  */
-export function formatBookmarkCast(_url: string, comment?: string, tags?: string): string {
+export function formatClipCast(_url: string, comment?: string, tags?: string): string {
   // URL is passed but intentionally not included in text (shown in embed instead)
-  let text = `[yo!] Bookmarked`;
+  let text = `[yo!] Clipped`;
 
   if (comment) {
     text += `\n\n"${comment}"`;
@@ -72,6 +72,9 @@ export function formatBookmarkCast(_url: string, comment?: string, tags?: string
 
   return text;
 }
+
+// Legacy export for backward compatibility
+export const formatBookmarkCast = formatClipCast
 
 /**
  * Generate Mini App embed metadata for API response
@@ -91,7 +94,7 @@ export function generateMiniAppEmbed(url: string, comment?: string, easUid?: str
         action: {
           type: "launch_miniapp",
           url: easUid ? `${baseUrl}/p/${easUid}` : `${baseUrl}`,
-          name: "yo! - Bookmark Attestation",
+          name: "yo! - Clip Attestation",
           splashBackgroundColor: "#667eea",
         },
       },

@@ -4,7 +4,7 @@ import { formatTimestamp } from '@yo-box/libs/utils/format'
 import type { TransformedAttestation } from '@yo-box/libs/utils/queries'
 import { base } from 'viem/chains'
 
-export default function BookmarkLists({
+export default function ClipLists({
   data,
   variant,
   isLoading = true
@@ -14,13 +14,13 @@ export default function BookmarkLists({
   isLoading?: boolean
 }) {
   if (isLoading) {
-    return <SpinnerGapIcon size={32} className="mx-auto my-12 animate-spin text-main" />
+    return <SpinnerGapIcon size={24} className="mx-auto my-12 animate-spin text-black/50" />
   }
 
   return data && data.length > 0 ? (
-    <ul className="w-full border-t">
+    <ul className="w-full border-black/50 border-t">
       {data?.map((item) => (
-        <li key={item.id} className="min-h-10 border-b px-3 py-2 leading-5">
+        <li key={item.id} className="min-h-10 border-black/50 border-b px-3 py-2 leading-5">
           {variant === 'url' && (
             <div className="flex flex-col space-y-1">
               <div className="flex items-center gap-1">
@@ -66,13 +66,13 @@ export default function BookmarkLists({
       ))}
     </ul>
   ) : (
-    <NoBookmark />
+    <NoClips />
   )
 }
 
-const NoBookmark = () => (
+const NoClips = () => (
   <div className="flex items-center justify-center gap-2 px-4 py-10 font-bold text-black/70 text-sm">
     <FolderDashedIcon size={22} weight="bold" />
-    No Comments Yet
+    No Clips Yet
   </div>
 )
