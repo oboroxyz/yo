@@ -1,6 +1,6 @@
-import { MiddlewareHandler } from 'hono';
-import { cors } from 'hono/cors';
-import type { CloudflareBindings } from '../types/env';
+import type { MiddlewareHandler } from 'hono'
+import { cors } from 'hono/cors'
+import type { CloudflareBindings } from '../types/env'
 
 /**
  * CORS middleware - configures cross-origin resource sharing
@@ -15,27 +15,23 @@ export const corsMiddleware = (): MiddlewareHandler<{ Bindings: CloudflareBindin
     origin: (origin) => {
       // Allow chrome-extension:// origins
       if (origin.startsWith('chrome-extension://')) {
-        return origin;
+        return origin
       }
 
       // Allow configured origins
-      const allowedOrigins = [
-        'https://yo-box.app',
-        'http://localhost:3000',
-        'http://localhost:5173',
-      ];
+      const allowedOrigins = ['https://yo-box.app', 'http://localhost:3000', 'http://localhost:5173']
 
       if (allowedOrigins.includes(origin)) {
-        return origin;
+        return origin
       }
 
       // Default to first allowed origin
-      return allowedOrigins[0];
+      return allowedOrigins[0]
     },
     allowMethods: ['GET', 'POST', 'PUT', 'DELETE', 'OPTIONS', 'PATCH'],
     allowHeaders: ['Content-Type', 'Authorization', 'X-User-Address'],
     exposeHeaders: ['Content-Length', 'X-Request-Id'],
     maxAge: 600,
-    credentials: true,
-  });
-};
+    credentials: true
+  })
+}

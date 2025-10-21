@@ -5,30 +5,30 @@
  * Uses ExecutionContext.waitUntil() for non-blocking execution.
  */
 
-import type { Ai, D1Database } from '@cloudflare/workers-types';
-import { processTags } from './tag-processing';
+import type { Ai, D1Database } from '@cloudflare/workers-types'
+import { processTags } from './tag-processing'
 
 /**
  * Metadata enrichment job parameters
  */
 export interface MetadataEnrichmentJob {
-  clipId: string;
-  url: string;
-  urlHash: string;
+  clipId: string
+  url: string
+  urlHash: string
 }
 
 /**
  * Parsed metadata from HTML content
  */
 interface ParsedMetadata {
-  title: string | null;
-  ogTitle: string | null;
-  description: string | null;
-  ogDescription: string | null;
-  ogImage: string | null;
-  favicon: string | null;
-  author: string | null;
-  publishedDate: string | null;
+  title: string | null
+  ogTitle: string | null
+  description: string | null
+  ogDescription: string | null
+  ogImage: string | null
+  favicon: string | null
+  author: string | null
+  publishedDate: string | null
 }
 
 /**
@@ -36,10 +36,10 @@ interface ParsedMetadata {
  */
 function isValidProtocol(url: string): boolean {
   try {
-    const parsedUrl = new URL(url);
-    return parsedUrl.protocol === 'http:' || parsedUrl.protocol === 'https:';
+    const parsedUrl = new URL(url)
+    return parsedUrl.protocol === 'http:' || parsedUrl.protocol === 'https:'
   } catch {
-    return false;
+    return false
   }
 }
 
@@ -49,54 +49,48 @@ function isValidProtocol(url: string): boolean {
 function parseMetadata(html: string, baseUrl: string): ParsedMetadata {
   // Simple regex-based parser (works in Workers runtime without DOM API)
   const getMetaContent = (property: string): string | null => {
-    const ogRegex = new RegExp(
-      `<meta\\s+property=["']${property}["']\\s+content=["']([^"']+)["']`,
-      'i'
-    );
-    const nameRegex = new RegExp(
-      `<meta\\s+name=["']${property}["']\\s+content=["']([^"']+)["']`,
-      'i'
-    );
+    const ogRegex = new RegExp(`<meta\\s+property=["']${property}["']\\s+content=["']([^"']+)["']`, 'i')
+    const nameRegex = new RegExp(`<meta\\s+name=["']${property}["']\\s+content=["']([^"']+)["']`, 'i')
 
-    const ogMatch = html.match(ogRegex);
-    if (ogMatch) return ogMatch[1];
+    const ogMatch = html.match(ogRegex)
+    if (ogMatch) return ogMatch[1]
 
-    const nameMatch = html.match(nameRegex);
-    if (nameMatch) return nameMatch[1];
+    const nameMatch = html.match(nameRegex)
+    if (nameMatch) return nameMatch[1]
 
-    return null;
-  };
+    return null
+  }
 
   const getTitle = (): string | null => {
-    const match = html.match(/<title[^>]*>([^<]+)<\/title>/i);
-    return match ? match[1].trim() : null;
-  };
+    const match = html.match(/<title[^>]*>([^<]+)<\/title>/i)
+    return match ? match[1].trim() : null
+  }
 
   const getFavicon = (): string | null => {
     // Look for link rel="icon" or link rel="shortcut icon"
-    const iconRegex = /<link[^>]+rel=["'](?:shortcut )?icon["'][^>]+href=["']([^"']+)["']/i;
-    const hrefRegex = /<link[^>]+href=["']([^"']+)["'][^>]+rel=["'](?:shortcut )?icon["']/i;
+    const iconRegex = /<link[^>]+rel=["'](?:shortcut )?icon["'][^>]+href=["']([^"']+)["']/i
+    const hrefRegex = /<link[^>]+href=["']([^"']+)["'][^>]+rel=["'](?:shortcut )?icon["']/i
 
-    const iconMatch = html.match(iconRegex);
+    const iconMatch = html.match(iconRegex)
     if (iconMatch) {
-      return resolveUrl(iconMatch[1], baseUrl);
+      return resolveUrl(iconMatch[1], baseUrl)
     }
 
-    const hrefMatch = html.match(hrefRegex);
+    const hrefMatch = html.match(hrefRegex)
     if (hrefMatch) {
-      return resolveUrl(hrefMatch[1], baseUrl);
+      return resolveUrl(hrefMatch[1], baseUrl)
     }
 
-    return null;
-  };
+    return null
+  }
 
   const resolveUrl = (url: string, base: string): string => {
     try {
-      return new URL(url, base).href;
+      return new URL(url, base).href
     } catch {
-      return url;
+      return url
     }
-  };
+  }
 
   return {
     title: getTitle(),
@@ -106,64 +100,68 @@ function parseMetadata(html: string, baseUrl: string): ParsedMetadata {
     ogImage: getMetaContent('og:image'),
     favicon: getFavicon(),
     author: getMetaContent('author'),
-    publishedDate: getMetaContent('article:published_time'),
-  };
+    publishedDate: getMetaContent('article:published_time')
+  }
 }
 
 /**
  * Fetch URL content with timeout and safety controls
  */
-async function fetchUrlContent(url: string, timeoutMs = 10000, maxSizeBytes = 5 * 1024 * 1024): Promise<string> {
+async function fetchUrlContent(
+  url: string,
+  timeoutMs = 10000,
+  maxSizeBytes = 5 * 1024 * 1024
+): Promise<string> {
   // Validate protocol
   if (!isValidProtocol(url)) {
-    throw new Error(`Invalid protocol for URL: ${url}. Only HTTP/HTTPS allowed.`);
+    throw new Error(`Invalid protocol for URL: ${url}. Only HTTP/HTTPS allowed.`)
   }
 
   // Create AbortController for timeout
-  const controller = new AbortController();
-  const timeoutId = setTimeout(() => controller.abort(), timeoutMs);
+  const controller = new AbortController()
+  const timeoutId = setTimeout(() => controller.abort(), timeoutMs)
 
   try {
     const response = await fetch(url, {
       signal: controller.signal,
       headers: {
-        'User-Agent': 'yo-clip-bot/1.0',
-      },
-    });
+        'User-Agent': 'yo-clip-bot/1.0'
+      }
+    })
 
-    clearTimeout(timeoutId);
+    clearTimeout(timeoutId)
 
     if (!response.ok) {
-      throw new Error(`HTTP ${response.status}: ${response.statusText}`);
+      throw new Error(`HTTP ${response.status}: ${response.statusText}`)
     }
 
-    const html = await response.text();
+    const html = await response.text()
 
     // Check content size and truncate if necessary
-    const contentSize = new Blob([html]).size;
+    const contentSize = new Blob([html]).size
     if (contentSize > maxSizeBytes) {
       console.warn(
         `[MetadataEnrichment] Content size exceeds 5MB limit for URL: ${url}. ` +
-        `Size: ${(contentSize / 1024 / 1024).toFixed(2)}MB. Truncating to 5MB.`
-      );
+          `Size: ${(contentSize / 1024 / 1024).toFixed(2)}MB. Truncating to 5MB.`
+      )
 
       // Truncate to maxSizeBytes
-      const encoder = new TextEncoder();
-      const decoder = new TextDecoder();
-      const encoded = encoder.encode(html);
-      const truncated = encoded.slice(0, maxSizeBytes);
-      return decoder.decode(truncated);
+      const encoder = new TextEncoder()
+      const decoder = new TextDecoder()
+      const encoded = encoder.encode(html)
+      const truncated = encoded.slice(0, maxSizeBytes)
+      return decoder.decode(truncated)
     }
 
-    return html;
+    return html
   } catch (error) {
-    clearTimeout(timeoutId);
+    clearTimeout(timeoutId)
 
     if (error instanceof Error && error.name === 'AbortError') {
-      throw new Error(`Fetch timeout after ${timeoutMs}ms for URL: ${url}`);
+      throw new Error(`Fetch timeout after ${timeoutMs}ms for URL: ${url}`)
     }
 
-    throw error;
+    throw error
   }
 }
 
@@ -177,7 +175,7 @@ async function storeMetadata(
   metadata: ParsedMetadata,
   fetchStatus: 'completed' | 'failed'
 ): Promise<void> {
-  const timestamp = new Date().toISOString();
+  const timestamp = new Date().toISOString()
 
   await db
     .prepare(
@@ -214,18 +212,14 @@ async function storeMetadata(
       fetchStatus,
       timestamp
     )
-    .run();
+    .run()
 }
 
 /**
  * Update fetch status only (for failures)
  */
-async function updateFetchStatus(
-  db: D1Database,
-  clipId: string,
-  fetchStatus: 'failed'
-): Promise<void> {
-  const timestamp = new Date().toISOString();
+async function updateFetchStatus(db: D1Database, clipId: string, fetchStatus: 'failed'): Promise<void> {
+  const timestamp = new Date().toISOString()
 
   await db
     .prepare(
@@ -236,7 +230,7 @@ async function updateFetchStatus(
     `
     )
     .bind(clipId, fetchStatus, timestamp)
-    .run();
+    .run()
 }
 
 /**
@@ -245,31 +239,27 @@ async function updateFetchStatus(
  * Called via ctx.waitUntil() from webhook handler for non-blocking execution.
  * Fetches URL content, parses metadata, and stores in database.
  */
-export async function enrichMetadata(
-  job: MetadataEnrichmentJob,
-  db: D1Database,
-  ai: Ai
-): Promise<void> {
+export async function enrichMetadata(job: MetadataEnrichmentJob, db: D1Database, ai: Ai): Promise<void> {
   try {
-    console.log(`[MetadataEnrichment] Starting for clip ${job.clipId}`);
+    console.log(`[MetadataEnrichment] Starting for clip ${job.clipId}`)
 
     // Validate URL protocol before fetching
     if (!isValidProtocol(job.url)) {
-      console.error(`[MetadataEnrichment] Invalid protocol: ${job.url}`);
-      await updateFetchStatus(db, job.clipId, 'failed');
-      return;
+      console.error(`[MetadataEnrichment] Invalid protocol: ${job.url}`)
+      await updateFetchStatus(db, job.clipId, 'failed')
+      return
     }
 
     // Fetch URL content with timeout
-    const html = await fetchUrlContent(job.url);
+    const html = await fetchUrlContent(job.url)
 
     // Parse metadata from HTML
-    const metadata = parseMetadata(html, job.url);
+    const metadata = parseMetadata(html, job.url)
 
     // Store metadata in database
-    await storeMetadata(db, job.clipId, job.urlHash, metadata, 'completed');
+    await storeMetadata(db, job.clipId, job.urlHash, metadata, 'completed')
 
-    console.log(`[MetadataEnrichment] Completed for clip ${job.clipId}`);
+    console.log(`[MetadataEnrichment] Completed for clip ${job.clipId}`)
 
     // Process tags inline (task 12)
     await processTags(
@@ -278,24 +268,21 @@ export async function enrichMetadata(
         title: metadata.ogTitle || metadata.title,
         description: metadata.ogDescription || metadata.description,
         keywords: [], // Will be extracted from title/description
-        userTags: [], // No user tags from metadata enrichment
+        userTags: [] // No user tags from metadata enrichment
       },
       db,
       ai
-    );
+    )
   } catch (error) {
-    console.error(
-      `[MetadataEnrichment] Failed for clip ${job.clipId}:`,
-      error
-    );
+    console.error(`[MetadataEnrichment] Failed for clip ${job.clipId}:`, error)
 
     // Mark as failed in database
     try {
-      await updateFetchStatus(db, job.clipId, 'failed');
+      await updateFetchStatus(db, job.clipId, 'failed')
     } catch (dbError) {
-      console.error('[MetadataEnrichment] Failed to update fetch status:', dbError);
+      console.error('[MetadataEnrichment] Failed to update fetch status:', dbError)
       // Re-throw database errors (should not be silently swallowed)
-      throw dbError;
+      throw dbError
     }
   }
 }

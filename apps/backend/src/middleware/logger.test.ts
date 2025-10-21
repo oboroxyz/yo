@@ -1,97 +1,89 @@
-import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import { Hono } from 'hono';
-import { logger } from './logger';
-import type { CloudflareBindings } from '../types/env';
+import { Hono } from 'hono'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import type { CloudflareBindings } from '../types/env'
+import { logger } from './logger'
 
 describe('Logger Middleware', () => {
-  let app: Hono<{ Bindings: CloudflareBindings }>;
-  let consoleSpy: ReturnType<typeof vi.spyOn>;
+  let app: Hono<{ Bindings: CloudflareBindings }>
+  let consoleSpy: ReturnType<typeof vi.spyOn>
 
   beforeEach(() => {
-    app = new Hono<{ Bindings: CloudflareBindings }>();
-    consoleSpy = vi.spyOn(console, 'log').mockImplementation(() => {});
-  });
+    app = new Hono<{ Bindings: CloudflareBindings }>()
+    consoleSpy = vi.spyOn(console, 'log').mockImplementation(() => {})
+  })
 
   afterEach(() => {
-    consoleSpy.mockRestore();
-  });
+    consoleSpy.mockRestore()
+  })
 
   it('should log request method and path', async () => {
-    app.use('*', logger());
-    app.get('/test', (c) => c.text('OK'));
+    app.use('*', logger())
+    app.get('/test', (c) => c.text('OK'))
 
     const mockEnv: CloudflareBindings = {
       DB: {} as D1Database,
       KV: {} as KVNamespace,
       AI: {} as Ai,
       JWT_SECRET: 'test',
-      ENVIRONMENT: 'development',
-    };
+      ENVIRONMENT: 'development'
+    }
 
-    await app.request('/test', {}, mockEnv);
+    await app.request('/test', {}, mockEnv)
 
-    expect(consoleSpy).toHaveBeenCalledWith(
-      expect.stringContaining('GET'),
-    );
-    expect(consoleSpy).toHaveBeenCalledWith(
-      expect.stringContaining('/test'),
-    );
-  });
+    expect(consoleSpy).toHaveBeenCalledWith(expect.stringContaining('GET'))
+    expect(consoleSpy).toHaveBeenCalledWith(expect.stringContaining('/test'))
+  })
 
   it('should log response status code', async () => {
-    app.use('*', logger());
-    app.get('/test', (c) => c.text('OK', 201));
+    app.use('*', logger())
+    app.get('/test', (c) => c.text('OK', 201))
 
     const mockEnv: CloudflareBindings = {
       DB: {} as D1Database,
       KV: {} as KVNamespace,
       AI: {} as Ai,
       JWT_SECRET: 'test',
-      ENVIRONMENT: 'development',
-    };
+      ENVIRONMENT: 'development'
+    }
 
-    await app.request('/test', {}, mockEnv);
+    await app.request('/test', {}, mockEnv)
 
-    expect(consoleSpy).toHaveBeenCalledWith(
-      expect.stringContaining('201'),
-    );
-  });
+    expect(consoleSpy).toHaveBeenCalledWith(expect.stringContaining('201'))
+  })
 
   it('should log response time in milliseconds', async () => {
-    app.use('*', logger());
-    app.get('/test', (c) => c.text('OK'));
+    app.use('*', logger())
+    app.get('/test', (c) => c.text('OK'))
 
     const mockEnv: CloudflareBindings = {
       DB: {} as D1Database,
       KV: {} as KVNamespace,
       AI: {} as Ai,
       JWT_SECRET: 'test',
-      ENVIRONMENT: 'development',
-    };
+      ENVIRONMENT: 'development'
+    }
 
-    await app.request('/test', {}, mockEnv);
+    await app.request('/test', {}, mockEnv)
 
-    expect(consoleSpy).toHaveBeenCalledWith(
-      expect.stringMatching(/\d+ms/),
-    );
-  });
+    expect(consoleSpy).toHaveBeenCalledWith(expect.stringMatching(/\d+ms/))
+  })
 
   it('should not block request processing', async () => {
-    app.use('*', logger());
-    app.get('/test', (c) => c.json({ success: true }));
+    app.use('*', logger())
+    app.get('/test', (c) => c.json({ success: true }))
 
     const mockEnv: CloudflareBindings = {
       DB: {} as D1Database,
       KV: {} as KVNamespace,
       AI: {} as Ai,
       JWT_SECRET: 'test',
-      ENVIRONMENT: 'development',
-    };
+      ENVIRONMENT: 'development'
+    }
 
-    const res = await app.request('/test', {}, mockEnv);
-    const json = await res.json();
+    const res = await app.request('/test', {}, mockEnv)
+    const json = await res.json()
 
-    expect(res.status).toBe(200);
-    expect(json).toEqual({ success: true });
-  });
-});
+    expect(res.status).toBe(200)
+    expect(json).toEqual({ success: true })
+  })
+})

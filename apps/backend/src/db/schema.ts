@@ -1,4 +1,4 @@
-import { integer, real, sqliteTable, text } from 'drizzle-orm/sqlite-core';
+import { integer, real, sqliteTable, text } from 'drizzle-orm/sqlite-core'
 
 /**
  * Core clip data
@@ -13,8 +13,8 @@ export const clips = sqliteTable('clips', {
   canonicalUrl: text('canonical_url'),
   comment: text('comment'),
   createdAt: text('created_at').default("datetime('now')"),
-  updatedAt: text('updated_at').default("datetime('now')"),
-});
+  updatedAt: text('updated_at').default("datetime('now')")
+})
 
 /**
  * URL entries - aggregated clip data per URL
@@ -27,8 +27,8 @@ export const urlEntries = sqliteTable('url_entries', {
   normalizedUrl: text('normalized_url').notNull(),
   totalClips: integer('total_clips').default(0),
   firstClippedAt: text('first_clipped_at'),
-  lastClippedAt: text('last_clipped_at'),
-});
+  lastClippedAt: text('last_clipped_at')
+})
 
 /**
  * User profiles
@@ -46,8 +46,8 @@ export const userProfiles = sqliteTable('user_profiles', {
   totalClips: integer('total_clips').default(0),
   reputationScore: integer('reputation_score').default(0),
   createdAt: text('created_at').default("datetime('now')"),
-  updatedAt: text('updated_at').default("datetime('now')"),
-});
+  updatedAt: text('updated_at').default("datetime('now')")
+})
 
 /**
  * ENS history tracking
@@ -55,12 +55,14 @@ export const userProfiles = sqliteTable('user_profiles', {
  */
 export const ensHistory = sqliteTable('ens_history', {
   id: integer('id', { mode: 'number' }).primaryKey({ autoIncrement: true }),
-  userAddress: text('user_address').notNull().references(() => userProfiles.userAddress),
+  userAddress: text('user_address')
+    .notNull()
+    .references(() => userProfiles.userAddress),
   ensName: text('ens_name').notNull(),
   verifiedAt: text('verified_at').default("datetime('now')"),
   blockNumber: integer('block_number'),
-  eventType: text('event_type', { enum: ['resolved', 'transferred', 'expired'] }),
-});
+  eventType: text('event_type', { enum: ['resolved', 'transferred', 'expired'] })
+})
 
 /**
  * Collections
@@ -68,7 +70,9 @@ export const ensHistory = sqliteTable('ens_history', {
  */
 export const collections = sqliteTable('collections', {
   id: text('id').primaryKey(),
-  userAddress: text('user_address').notNull().references(() => userProfiles.userAddress),
+  userAddress: text('user_address')
+    .notNull()
+    .references(() => userProfiles.userAddress),
   slug: text('slug').notNull(),
   title: text('title').notNull(),
   description: text('description'),
@@ -78,27 +82,33 @@ export const collections = sqliteTable('collections', {
   viewCount: integer('view_count').default(0),
   likeCount: integer('like_count').default(0),
   createdAt: text('created_at').default("datetime('now')"),
-  updatedAt: text('updated_at').default("datetime('now')"),
-});
+  updatedAt: text('updated_at').default("datetime('now')")
+})
 
 /**
  * Collection clips - many-to-many relationship
  * Links clips to collections with positioning
  */
 export const collectionClips = sqliteTable('collection_clips', {
-  collectionId: text('collection_id').notNull().references(() => collections.id, { onDelete: 'cascade' }),
-  clipId: text('clip_id').notNull().references(() => clips.id),
+  collectionId: text('collection_id')
+    .notNull()
+    .references(() => collections.id, { onDelete: 'cascade' }),
+  clipId: text('clip_id')
+    .notNull()
+    .references(() => clips.id),
   note: text('note'),
   position: integer('position'),
-  addedAt: text('added_at').default("datetime('now')"),
-});
+  addedAt: text('added_at').default("datetime('now')")
+})
 
 /**
  * Clip metadata
  * Rich metadata extracted from clipped URLs
  */
 export const clipMetadata = sqliteTable('clip_metadata', {
-  clipId: text('clip_id').primaryKey().references(() => clips.id),
+  clipId: text('clip_id')
+    .primaryKey()
+    .references(() => clips.id),
   urlHash: text('url_hash'),
   title: text('title'),
   ogTitle: text('og_title'),
@@ -109,8 +119,8 @@ export const clipMetadata = sqliteTable('clip_metadata', {
   author: text('author'),
   publishedDate: text('published_date'),
   fetchStatus: text('fetch_status', { enum: ['pending', 'completed', 'failed'] }).default('pending'),
-  lastFetchedAt: text('last_fetched_at').default("datetime('now')"),
-});
+  lastFetchedAt: text('last_fetched_at').default("datetime('now')")
+})
 
 /**
  * Tags
@@ -120,17 +130,20 @@ export const tags = sqliteTable('tags', {
   id: integer('id', { mode: 'number' }).primaryKey({ autoIncrement: true }),
   name: text('name').notNull().unique(),
   category: text('category'),
-  usageCount: integer('usage_count').default(0),
-});
+  usageCount: integer('usage_count').default(0)
+})
 
 /**
  * Clip tags - many-to-many relationship
  * Links tags to clips with source tracking
  */
 export const clipTags = sqliteTable('clip_tags', {
-  clipId: text('clip_id').notNull().references(() => clips.id),
-  tagId: integer('tag_id').notNull().references(() => tags.id),
+  clipId: text('clip_id')
+    .notNull()
+    .references(() => clips.id),
+  tagId: integer('tag_id')
+    .notNull()
+    .references(() => tags.id),
   source: text('source', { enum: ['user', 'auto', 'social'] }),
-  confidence: real('confidence').default(1.0),
-});
-
+  confidence: real('confidence').default(1.0)
+})

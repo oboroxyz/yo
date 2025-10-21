@@ -5,7 +5,7 @@
  * Provides URL equivalence checking for deduplication.
  */
 
-import { normalizeUrl } from './url-normalization';
+import { normalizeUrl } from './url-normalization'
 
 /**
  * Generate a 16-character hex hash for a URL
@@ -19,21 +19,21 @@ import { normalizeUrl } from './url-normalization';
  */
 export async function generateUrlHash(urlString: string): Promise<string> {
   // Normalize URL first to ensure consistency
-  const normalized = normalizeUrl(urlString);
+  const normalized = normalizeUrl(urlString)
 
   // Convert string to Uint8Array for hashing
-  const encoder = new TextEncoder();
-  const data = encoder.encode(normalized);
+  const encoder = new TextEncoder()
+  const data = encoder.encode(normalized)
 
   // Generate SHA-256 hash using Web Crypto API
-  const hashBuffer = await crypto.subtle.digest('SHA-256', data);
+  const hashBuffer = await crypto.subtle.digest('SHA-256', data)
 
   // Convert ArrayBuffer to hex string
-  const hashArray = Array.from(new Uint8Array(hashBuffer));
-  const hashHex = hashArray.map((b) => b.toString(16).padStart(2, '0')).join('');
+  const hashArray = Array.from(new Uint8Array(hashBuffer))
+  const hashHex = hashArray.map((b) => b.toString(16).padStart(2, '0')).join('')
 
   // Truncate to 16 characters
-  return hashHex.slice(0, 16);
+  return hashHex.slice(0, 16)
 }
 
 /**
@@ -48,10 +48,10 @@ export async function generateUrlHash(urlString: string): Promise<string> {
  */
 export async function areUrlsEquivalent(url1: string, url2: string): Promise<boolean> {
   try {
-    const hash1 = await generateUrlHash(url1);
-    const hash2 = await generateUrlHash(url2);
-    return hash1 === hash2;
+    const hash1 = await generateUrlHash(url1)
+    const hash2 = await generateUrlHash(url2)
+    return hash1 === hash2
   } catch {
-    return false;
+    return false
   }
 }

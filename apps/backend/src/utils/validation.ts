@@ -12,10 +12,10 @@
  */
 export function isValidUrl(url: string): boolean {
   try {
-    const parsed = new URL(url);
-    return parsed.protocol === 'http:' || parsed.protocol === 'https:';
+    const parsed = new URL(url)
+    return parsed.protocol === 'http:' || parsed.protocol === 'https:'
   } catch {
-    return false;
+    return false
   }
 }
 
@@ -32,28 +32,28 @@ export function isValidUrl(url: string): boolean {
  */
 export function isSafeUrl(url: string): boolean {
   try {
-    const parsed = new URL(url);
+    const parsed = new URL(url)
 
     // Only allow HTTP and HTTPS
     if (parsed.protocol !== 'http:' && parsed.protocol !== 'https:') {
-      return false;
+      return false
     }
 
-    const hostname = parsed.hostname.toLowerCase();
+    const hostname = parsed.hostname.toLowerCase()
 
     // Reject localhost
     if (hostname === 'localhost' || hostname === '127.0.0.1' || hostname === '0.0.0.0') {
-      return false;
+      return false
     }
 
     // Reject private IP ranges and link-local addresses
     if (isPrivateIP(hostname)) {
-      return false;
+      return false
     }
 
-    return true;
+    return true
   } catch {
-    return false;
+    return false
   }
 }
 
@@ -71,36 +71,36 @@ export function isSafeUrl(url: string): boolean {
  */
 function isPrivateIP(hostname: string): boolean {
   // Check if it's an IP address
-  const ipRegex = /^(\d{1,3})\.(\d{1,3})\.(\d{1,3})\.(\d{1,3})$/;
-  const match = hostname.match(ipRegex);
+  const ipRegex = /^(\d{1,3})\.(\d{1,3})\.(\d{1,3})\.(\d{1,3})$/
+  const match = hostname.match(ipRegex)
 
   if (!match) {
-    return false; // Not an IP address
+    return false // Not an IP address
   }
 
-  const [, oct1, oct2, oct3, oct4] = match;
-  const octets = [oct1, oct2, oct3, oct4].map(Number);
+  const [, oct1, oct2, oct3, oct4] = match
+  const octets = [oct1, oct2, oct3, oct4].map(Number)
 
   // Validate octets
   if (octets.some((o) => o < 0 || o > 255)) {
-    return false;
+    return false
   }
 
-  const [a, b] = octets;
+  const [a, b] = octets
 
   // 10.0.0.0/8
-  if (a === 10) return true;
+  if (a === 10) return true
 
   // 172.16.0.0/12
-  if (a === 172 && b >= 16 && b <= 31) return true;
+  if (a === 172 && b >= 16 && b <= 31) return true
 
   // 192.168.0.0/16
-  if (a === 192 && b === 168) return true;
+  if (a === 192 && b === 168) return true
 
   // 169.254.0.0/16 (link-local, AWS metadata)
-  if (a === 169 && b === 254) return true;
+  if (a === 169 && b === 254) return true
 
-  return false;
+  return false
 }
 
 /**
@@ -110,9 +110,7 @@ function isPrivateIP(hostname: string): boolean {
  * @returns Sanitized string
  */
 export function sanitizeInput(input: string): string {
-  return input
-    .trim()
-    .replace(/\x00/g, ''); // Remove null bytes
+  return input.trim().replace(/\x00/g, '') // Remove null bytes
 }
 
 /**
@@ -122,5 +120,5 @@ export function sanitizeInput(input: string): string {
  * @returns true if valid Ethereum address
  */
 export function validateEthereumAddress(address: string): boolean {
-  return /^0x[a-fA-F0-9]{40}$/.test(address);
+  return /^0x[a-fA-F0-9]{40}$/.test(address)
 }

@@ -5,17 +5,17 @@
  */
 export interface CloudflareBindings {
   // D1 Database binding
-  DB: D1Database;
+  DB: D1Database
 
   // KV namespace for rate limiting and caching
-  KV: KVNamespace;
+  KV: KVNamespace
 
   // Cloudflare AI binding for tag categorization
-  AI: Ai;
+  AI: Ai
 
   // JWT secret for authentication
-  JWT_SECRET: string;
+  JWT_SECRET: string
 
   // Environment mode
-  ENVIRONMENT: 'development' | 'production';
+  ENVIRONMENT: 'development' | 'production'
 }

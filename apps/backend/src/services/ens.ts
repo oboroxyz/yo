@@ -5,14 +5,14 @@
  * Uses Ethereum mainnet RPC to resolve addresses to ENS names.
  */
 
-import { createPublicClient, http, type PublicClient } from 'viem';
-import { mainnet } from 'viem/chains';
+import { createPublicClient, http, type PublicClient } from 'viem'
+import { mainnet } from 'viem/chains'
 
 /**
  * Validate Ethereum address format
  */
 function isValidEthereumAddress(address: string): boolean {
-  return /^0x[a-fA-F0-9]{40}$/.test(address);
+  return /^0x[a-fA-F0-9]{40}$/.test(address)
 }
 
 /**
@@ -21,8 +21,8 @@ function isValidEthereumAddress(address: string): boolean {
 function createENSClient(rpcUrl: string): PublicClient {
   return createPublicClient({
     chain: mainnet,
-    transport: http(rpcUrl),
-  });
+    transport: http(rpcUrl)
+  })
 }
 
 /**
@@ -37,21 +37,21 @@ function createENSClient(rpcUrl: string): PublicClient {
  */
 export async function resolveENS(address: string, rpcUrl: string): Promise<string | null> {
   if (!isValidEthereumAddress(address)) {
-    throw new Error('Invalid Ethereum address');
+    throw new Error('Invalid Ethereum address')
   }
 
   try {
-    const client = createENSClient(rpcUrl);
+    const client = createENSClient(rpcUrl)
 
     const ensName = await client.getEnsName({
-      address: address as `0x${string}`,
-    });
+      address: address as `0x${string}`
+    })
 
-    return ensName;
+    return ensName
   } catch (error) {
     // Log error but return null for graceful handling
-    console.error(`ENS resolution failed for ${address}:`, error);
-    return null;
+    console.error(`ENS resolution failed for ${address}:`, error)
+    return null
   }
 }
 
@@ -66,17 +66,17 @@ export async function resolveENS(address: string, rpcUrl: string): Promise<strin
  */
 export async function getENSAvatar(ensName: string, rpcUrl: string): Promise<string | null> {
   try {
-    const client = createENSClient(rpcUrl);
+    const client = createENSClient(rpcUrl)
 
     const avatarUrl = await client.getEnsAvatar({
-      name: ensName,
-    });
+      name: ensName
+    })
 
-    return avatarUrl;
+    return avatarUrl
   } catch (error) {
     // Log error but return null for graceful handling
-    console.error(`ENS avatar fetch failed for ${ensName}:`, error);
-    return null;
+    console.error(`ENS avatar fetch failed for ${ensName}:`, error)
+    return null
   }
 }
 
@@ -93,13 +93,13 @@ export async function getENSAvatar(ensName: string, rpcUrl: string): Promise<str
 export function shouldRefreshENS(lastVerified: string | null): boolean {
   // Never verified
   if (!lastVerified) {
-    return true;
+    return true
   }
 
-  const lastVerifiedDate = new Date(lastVerified);
-  const now = new Date();
-  const hoursSinceVerified = (now.getTime() - lastVerifiedDate.getTime()) / (1000 * 60 * 60);
+  const lastVerifiedDate = new Date(lastVerified)
+  const now = new Date()
+  const hoursSinceVerified = (now.getTime() - lastVerifiedDate.getTime()) / (1000 * 60 * 60)
 
   // Refresh every 24 hours
-  return hoursSinceVerified > 24;
+  return hoursSinceVerified > 24
 }

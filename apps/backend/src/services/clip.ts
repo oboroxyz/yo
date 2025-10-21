@@ -5,61 +5,61 @@
  * Integrates with URL normalization and hash generation for consistent URL handling.
  */
 
-import { generateUrlHash } from './url-hash';
-import { normalizeUrl } from './url-normalization';
+import { generateUrlHash } from './url-hash'
+import { normalizeUrl } from './url-normalization'
 
 /**
  * Clip creation input
  */
 export interface CreateClipInput {
-  attestationId: string;
-  userAddress: string;
-  url: string;
-  comment?: string;
+  attestationId: string
+  userAddress: string
+  url: string
+  comment?: string
 }
 
 /**
  * Clip database record
  */
 export interface Clip {
-  id: string;
-  attestation_id: string;
-  user_address: string;
-  url: string;
-  url_hash: string;
-  canonical_url: string;
-  comment: string | null;
-  created_at: string;
-  updated_at: string;
+  id: string
+  attestation_id: string
+  user_address: string
+  url: string
+  url_hash: string
+  canonical_url: string
+  comment: string | null
+  created_at: string
+  updated_at: string
 }
 
 /**
  * Pagination options
  */
 export interface PaginationOptions {
-  limit: number;
-  offset: number;
+  limit: number
+  offset: number
 }
 
 /**
  * URL clip query options
  */
 export interface UrlClipsOptions extends PaginationOptions {
-  sortBy: 'newest' | 'oldest' | 'popular';
+  sortBy: 'newest' | 'oldest' | 'popular'
 }
 
 /**
  * Validate Ethereum address format
  */
 function isValidEthereumAddress(address: string): boolean {
-  return /^0x[a-fA-F0-9]{40}$/.test(address);
+  return /^0x[a-fA-F0-9]{40}$/.test(address)
 }
 
 /**
  * Generate UUID v4
  */
 function generateUUID(): string {
-  return crypto.randomUUID();
+  return crypto.randomUUID()
 }
 
 /**
@@ -76,28 +76,28 @@ function generateUUID(): string {
 export async function createClip(db: D1Database, input: CreateClipInput): Promise<Clip> {
   // Validate input
   if (!isValidEthereumAddress(input.userAddress)) {
-    throw new Error('Invalid Ethereum address format');
+    throw new Error('Invalid Ethereum address format')
   }
 
-  let normalizedUrl: string;
-  let urlHash: string;
+  let normalizedUrl: string
+  let urlHash: string
 
   try {
-    normalizedUrl = normalizeUrl(input.url);
-    urlHash = await generateUrlHash(input.url);
+    normalizedUrl = normalizeUrl(input.url)
+    urlHash = await generateUrlHash(input.url)
   } catch (_error) {
-    throw new Error('Invalid URL');
+    throw new Error('Invalid URL')
   }
 
-  const clipId = generateUUID();
-  const now = new Date().toISOString();
+  const clipId = generateUUID()
+  const now = new Date().toISOString()
 
   try {
     // Check if URL entry exists
     const existingUrlEntry = await db
       .prepare('SELECT id, url_hash FROM url_entries WHERE url_hash = ?')
       .bind(urlHash)
-      .first<{ id: string; url_hash: string }>();
+      .first<{ id: string; url_hash: string }>()
 
     // Insert clip
     await db
@@ -116,7 +116,7 @@ export async function createClip(db: D1Database, input: CreateClipInput): Promis
         now,
         now
       )
-      .run();
+      .run()
 
     // Create clip_metadata record with pending status
     await db
@@ -125,7 +125,7 @@ export async function createClip(db: D1Database, input: CreateClipInput): Promis
          VALUES (?, ?, 'pending', ?)`
       )
       .bind(clipId, urlHash, now)
-      .run();
+      .run()
 
     if (existingUrlEntry) {
       // Update existing URL entry: increment count, update last_clipped_at
@@ -136,17 +136,17 @@ export async function createClip(db: D1Database, input: CreateClipInput): Promis
            WHERE id = ?`
         )
         .bind(now, existingUrlEntry.id)
-        .run();
+        .run()
     } else {
       // Create new URL entry
-      const urlEntryId = generateUUID();
+      const urlEntryId = generateUUID()
       await db
         .prepare(
           `INSERT INTO url_entries (id, url, url_hash, normalized_url, total_clips, first_clipped_at, last_clipped_at)
            VALUES (?, ?, ?, ?, ?, ?, ?)`
         )
         .bind(urlEntryId, input.url, urlHash, normalizedUrl, 1, now, now)
-        .run();
+        .run()
     }
 
     // Return created clip
@@ -159,14 +159,14 @@ export async function createClip(db: D1Database, input: CreateClipInput): Promis
       canonical_url: normalizedUrl,
       comment: input.comment || null,
       created_at: now,
-      updated_at: now,
-    };
+      updated_at: now
+    }
   } catch (error) {
     // Check for duplicate attestation ID
     if (error instanceof Error && error.message.includes('UNIQUE constraint failed: clips.attestation_id')) {
-      throw new Error('Clip with this attestation ID already exists');
+      throw new Error('Clip with this attestation ID already exists')
     }
-    throw error;
+    throw error
   }
 }
 
@@ -177,16 +177,13 @@ export async function createClip(db: D1Database, input: CreateClipInput): Promis
  * @param attestationId - EAS attestation ID
  * @returns Clip record or null if not found
  */
-export async function getClipByAttestationId(
-  db: D1Database,
-  attestationId: string
-): Promise<Clip | null> {
+export async function getClipByAttestationId(db: D1Database, attestationId: string): Promise<Clip | null> {
   const result = await db
     .prepare('SELECT * FROM clips WHERE attestation_id = ?')
     .bind(attestationId)
-    .first<Clip>();
+    .first<Clip>()
 
-  return result || null;
+  return result || null
 }
 
 /**
@@ -212,9 +209,9 @@ export async function getUserClips(
        LIMIT ? OFFSET ?`
     )
     .bind(userAddress, options.limit, options.offset)
-    .all<Clip>();
+    .all<Clip>()
 
-  return result.results;
+  return result.results
 }
 
 /**
@@ -237,7 +234,7 @@ export async function getClipsForUrl(
       ? 'ORDER BY created_at ASC'
       : options.sortBy === 'popular'
         ? 'ORDER BY created_at DESC' // TODO: Add reputation-based sorting when user profiles available
-        : 'ORDER BY created_at DESC';
+        : 'ORDER BY created_at DESC'
 
   const result = await db
     .prepare(
@@ -247,7 +244,7 @@ export async function getClipsForUrl(
        LIMIT ? OFFSET ?`
     )
     .bind(urlHash, options.limit, options.offset)
-    .all<Clip>();
+    .all<Clip>()
 
-  return result.results;
+  return result.results
 }

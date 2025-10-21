@@ -10,8 +10,8 @@ export class ValidationError extends Error {
     message: string,
     public fields: Array<{ field: string; message: string }>
   ) {
-    super(message);
-    this.name = 'ValidationError';
+    super(message)
+    this.name = 'ValidationError'
   }
 }
 
@@ -26,8 +26,8 @@ const statusToErrorName: Record<number, string> = {
   409: 'Conflict',
   429: 'Too Many Requests',
   500: 'Internal Server Error',
-  503: 'Service Unavailable',
-};
+  503: 'Service Unavailable'
+}
 
 /**
  * Format error response
@@ -37,24 +37,24 @@ export function formatError(
   status: number,
   fields?: Array<{ field: string; message: string }>
 ) {
-  const error = statusToErrorName[status] || 'Error';
+  const error = statusToErrorName[status] || 'Error'
 
   const response: {
-    error: string;
-    message: string;
-    status: number;
-    fields?: Array<{ field: string; message: string }>;
+    error: string
+    message: string
+    status: number
+    fields?: Array<{ field: string; message: string }>
   } = {
     error,
     message,
-    status,
-  };
-
-  if (fields && fields.length > 0) {
-    response.fields = fields;
+    status
   }
 
-  return response;
+  if (fields && fields.length > 0) {
+    response.fields = fields
+  }
+
+  return response
 }
 
 /**
@@ -63,19 +63,14 @@ export function formatError(
 export function formatSuccess<T>(data: T) {
   return {
     success: true,
-    data,
-  };
+    data
+  }
 }
 
 /**
  * Format paginated response
  */
-export function formatPaginated<T>(
-  items: T[],
-  total: number,
-  limit: number,
-  offset: number
-) {
+export function formatPaginated<T>(items: T[], total: number, limit: number, offset: number) {
   return {
     success: true,
     data: items,
@@ -83,7 +78,7 @@ export function formatPaginated<T>(
       limit,
       offset,
       total,
-      hasMore: offset + items.length < total,
-    },
-  };
+      hasMore: offset + items.length < total
+    }
+  }
 }

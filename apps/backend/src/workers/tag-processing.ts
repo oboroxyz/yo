@@ -5,50 +5,84 @@
  * Called from metadata enrichment within the same execution context.
  */
 
-import type { Ai, D1Database } from '@cloudflare/workers-types';
+import type { Ai, D1Database } from '@cloudflare/workers-types'
 
 /**
  * Tag processing job parameters
  */
 export interface TagProcessingJob {
-  clipId: string;
-  title: string | null;
-  description: string | null;
-  keywords: string[];
-  userTags: string[];
+  clipId: string
+  title: string | null
+  description: string | null
+  keywords: string[]
+  userTags: string[]
 }
 
 /**
  * Tag source type
  */
-export type TagSource = 'user' | 'auto' | 'social';
+export type TagSource = 'user' | 'auto' | 'social'
 
 /**
  * Extract keywords from title and description
  */
 function extractKeywords(title: string | null, description: string | null): string[] {
-  const text = [title || '', description || ''].join(' ').toLowerCase();
+  const text = [title || '', description || ''].join(' ').toLowerCase()
 
   if (!text.trim()) {
-    return [];
+    return []
   }
 
   // Simple keyword extraction: split by spaces and filter common words
   const commonWords = new Set([
-    'the', 'a', 'an', 'and', 'or', 'but', 'in', 'on', 'at', 'to', 'for',
-    'of', 'with', 'by', 'from', 'as', 'is', 'was', 'are', 'be', 'have',
-    'has', 'had', 'do', 'does', 'did', 'will', 'would', 'should', 'could',
-    'may', 'might', 'must', 'can', 'this', 'that', 'these', 'those',
-  ]);
+    'the',
+    'a',
+    'an',
+    'and',
+    'or',
+    'but',
+    'in',
+    'on',
+    'at',
+    'to',
+    'for',
+    'of',
+    'with',
+    'by',
+    'from',
+    'as',
+    'is',
+    'was',
+    'are',
+    'be',
+    'have',
+    'has',
+    'had',
+    'do',
+    'does',
+    'did',
+    'will',
+    'would',
+    'should',
+    'could',
+    'may',
+    'might',
+    'must',
+    'can',
+    'this',
+    'that',
+    'these',
+    'those'
+  ])
 
   const words = text
     .replace(/[^\w\s-]/g, ' ')
     .split(/\s+/)
-    .filter(word => word.length > 2 && !commonWords.has(word))
-    .slice(0, 10); // Limit to 10 keywords
+    .filter((word) => word.length > 2 && !commonWords.has(word))
+    .slice(0, 10) // Limit to 10 keywords
 
   // Remove duplicates
-  return [...new Set(words)];
+  return [...new Set(words)]
 }
 
 /**
@@ -61,49 +95,41 @@ async function suggestTagsWithAI(
   keywords: string[]
 ): Promise<string[]> {
   try {
-    const content = [
-      title || '',
-      description || '',
-      keywords.join(', '),
-    ].filter(Boolean).join('. ');
+    const content = [title || '', description || '', keywords.join(', ')].filter(Boolean).join('. ')
 
     if (!content.trim()) {
-      return [];
+      return []
     }
 
-    const prompt = `Analyze this content and suggest 3-5 relevant topic tags (single words or hyphenated phrases). Content: "${content.slice(0, 500)}". Return only comma-separated tags, no explanations.`;
+    const prompt = `Analyze this content and suggest 3-5 relevant topic tags (single words or hyphenated phrases). Content: "${content.slice(0, 500)}". Return only comma-separated tags, no explanations.`
 
-    const response = await ai.run('@cf/meta/llama-2-7b-chat-int8', {
-      prompt,
-    }) as { response: string };
+    const response = (await ai.run('@cf/meta/llama-2-7b-chat-int8', {
+      prompt
+    })) as { response: string }
 
     if (!response || !response.response) {
-      return [];
+      return []
     }
 
     // Parse AI response (comma-separated tags)
     const tags = response.response
       .toLowerCase()
       .split(',')
-      .map(tag => tag.trim().replace(/[^\w-]/g, ''))
-      .filter(tag => tag.length > 0 && tag.length < 50)
-      .slice(0, 5); // Limit to 5 AI suggestions
+      .map((tag) => tag.trim().replace(/[^\w-]/g, ''))
+      .filter((tag) => tag.length > 0 && tag.length < 50)
+      .slice(0, 5) // Limit to 5 AI suggestions
 
-    return tags;
+    return tags
   } catch (error) {
-    console.warn('[TagProcessing] AI suggestion failed:', error);
-    return []; // Non-fatal - fallback to extracted keywords only
+    console.warn('[TagProcessing] AI suggestion failed:', error)
+    return [] // Non-fatal - fallback to extracted keywords only
   }
 }
 
 /**
  * Store a tag in the database (upsert with usage count increment)
  */
-async function storeTag(
-  db: D1Database,
-  tagName: string,
-  source: TagSource
-): Promise<number | null> {
+async function storeTag(db: D1Database, tagName: string, source: TagSource): Promise<number | null> {
   try {
     const result = await db
       .prepare(
@@ -115,12 +141,12 @@ async function storeTag(
       `
       )
       .bind(tagName, source)
-      .first<{ id: number }>();
+      .first<{ id: number }>()
 
-    return result?.id || null;
+    return result?.id || null
   } catch (error) {
-    console.error(`[TagProcessing] Failed to store tag "${tagName}":`, error);
-    return null;
+    console.error(`[TagProcessing] Failed to store tag "${tagName}":`, error)
+    return null
   }
 }
 
@@ -144,9 +170,9 @@ async function linkTagToClip(
       `
       )
       .bind(clipId, tagId, source, confidence)
-      .run();
+      .run()
   } catch (error) {
-    console.error('[TagProcessing] Failed to link tag to clip:', error);
+    console.error('[TagProcessing] Failed to link tag to clip:', error)
     // Non-fatal - continue processing other tags
   }
 }
@@ -157,57 +183,51 @@ async function linkTagToClip(
  * Called inline from metadata enrichment. Extracts keywords, uses AI for
  * categorization, and stores tags with source tracking.
  */
-export async function processTags(
-  job: TagProcessingJob,
-  db: D1Database,
-  ai: Ai
-): Promise<void> {
+export async function processTags(job: TagProcessingJob, db: D1Database, ai: Ai): Promise<void> {
   try {
-    console.log(`[TagProcessing] Starting for clip ${job.clipId}`);
+    console.log(`[TagProcessing] Starting for clip ${job.clipId}`)
 
     // Combine all tag sources
-    const allTags: Array<{ name: string; source: TagSource; confidence: number }> = [];
+    const allTags: Array<{ name: string; source: TagSource; confidence: number }> = []
 
     // 1. User-provided tags (highest priority)
     for (const tag of job.userTags) {
-      allTags.push({ name: tag.toLowerCase(), source: 'user', confidence: 1.0 });
+      allTags.push({ name: tag.toLowerCase(), source: 'user', confidence: 1.0 })
     }
 
     // 2. Auto-extracted keywords
-    const autoKeywords = job.keywords.length > 0
-      ? job.keywords
-      : extractKeywords(job.title, job.description);
+    const autoKeywords = job.keywords.length > 0 ? job.keywords : extractKeywords(job.title, job.description)
 
     for (const keyword of autoKeywords) {
-      allTags.push({ name: keyword.toLowerCase(), source: 'auto', confidence: 0.8 });
+      allTags.push({ name: keyword.toLowerCase(), source: 'auto', confidence: 0.8 })
     }
 
     // 3. AI-suggested tags (best-effort)
-    const aiTags = await suggestTagsWithAI(ai, job.title, job.description, autoKeywords);
+    const aiTags = await suggestTagsWithAI(ai, job.title, job.description, autoKeywords)
     for (const tag of aiTags) {
-      allTags.push({ name: tag, source: 'social', confidence: 0.6 });
+      allTags.push({ name: tag, source: 'social', confidence: 0.6 })
     }
 
     // Remove duplicates (keep highest confidence)
-    const uniqueTags = new Map<string, { source: TagSource; confidence: number }>();
+    const uniqueTags = new Map<string, { source: TagSource; confidence: number }>()
     for (const tag of allTags) {
-      const existing = uniqueTags.get(tag.name);
+      const existing = uniqueTags.get(tag.name)
       if (!existing || tag.confidence > existing.confidence) {
-        uniqueTags.set(tag.name, { source: tag.source, confidence: tag.confidence });
+        uniqueTags.set(tag.name, { source: tag.source, confidence: tag.confidence })
       }
     }
 
     // Store tags and create relationships
     for (const [tagName, { source, confidence }] of uniqueTags) {
-      const tagId = await storeTag(db, tagName, source);
+      const tagId = await storeTag(db, tagName, source)
       if (tagId) {
-        await linkTagToClip(db, job.clipId, tagId, source, confidence);
+        await linkTagToClip(db, job.clipId, tagId, source, confidence)
       }
     }
 
-    console.log(`[TagProcessing] Completed for clip ${job.clipId}. Processed ${uniqueTags.size} tags.`);
+    console.log(`[TagProcessing] Completed for clip ${job.clipId}. Processed ${uniqueTags.size} tags.`)
   } catch (error) {
-    console.error(`[TagProcessing] Failed for clip ${job.clipId}:`, error);
+    console.error(`[TagProcessing] Failed for clip ${job.clipId}:`, error)
     // Non-fatal - tag processing failures should not break metadata enrichment
   }
 }

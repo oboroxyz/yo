@@ -4,12 +4,12 @@
  * Handles clip listing and URL entry endpoints.
  */
 
-import { zValidator } from '@hono/zod-validator';
-import { Hono } from 'hono';
-import { z } from 'zod';
-import { getClipByAttestationId, getClipsForUrl, getUserClips } from '../services/clip';
-import type { CloudflareBindings } from '../types/env';
-import { formatError, formatSuccess } from '../utils/response';
+import { zValidator } from '@hono/zod-validator'
+import { Hono } from 'hono'
+import { z } from 'zod'
+import { getClipByAttestationId, getClipsForUrl, getUserClips } from '../services/clip'
+import type { CloudflareBindings } from '../types/env'
+import { formatError, formatSuccess } from '../utils/response'
 
 /**
  * Query parameter schema for clip listing
@@ -17,17 +17,20 @@ import { formatError, formatSuccess } from '../utils/response';
  */
 const ClipListQuerySchema = z
   .object({
-    userAddress: z.string().regex(/^0x[a-fA-F0-9]{40}$/).optional(),
+    userAddress: z
+      .string()
+      .regex(/^0x[a-fA-F0-9]{40}$/)
+      .optional(),
     attestationId: z.string().min(1).optional(),
     limit: z.coerce.number().int().min(1).max(100).default(20),
-    offset: z.coerce.number().int().min(0).default(0),
+    offset: z.coerce.number().int().min(0).default(0)
   })
   .refine((data) => data.userAddress || data.attestationId, {
-    message: 'Either userAddress or attestationId must be provided',
+    message: 'Either userAddress or attestationId must be provided'
   })
   .refine((data) => !(data.userAddress && data.attestationId), {
-    message: 'Cannot provide both userAddress and attestationId',
-  });
+    message: 'Cannot provide both userAddress and attestationId'
+  })
 
 /**
  * Query parameter schema for URL entry clips
@@ -35,10 +38,10 @@ const ClipListQuerySchema = z
 const UrlEntryClipsQuerySchema = z.object({
   sortBy: z.enum(['newest', 'oldest', 'popular']).default('newest'),
   limit: z.coerce.number().int().min(1).max(100).default(20),
-  offset: z.coerce.number().int().min(0).default(0),
-});
+  offset: z.coerce.number().int().min(0).default(0)
+})
 
-export const clipRoutes = new Hono<{ Bindings: CloudflareBindings }>();
+export const clipRoutes = new Hono<{ Bindings: CloudflareBindings }>()
 
 /**
  * GET /api/clips
@@ -55,38 +58,34 @@ export const clipRoutes = new Hono<{ Bindings: CloudflareBindings }>();
  *
  * Note: Must provide either userAddress OR attestationId, but not both
  */
-clipRoutes.get(
-  '/',
-  zValidator('query', ClipListQuerySchema),
-  async (c) => {
-    const { userAddress, attestationId, limit, offset } = c.req.valid('query');
+clipRoutes.get('/', zValidator('query', ClipListQuerySchema), async (c) => {
+  const { userAddress, attestationId, limit, offset } = c.req.valid('query')
 
-    try {
-      // Single clip by attestation ID
-      if (attestationId) {
-        const clip = await getClipByAttestationId(c.env.DB, attestationId);
+  try {
+    // Single clip by attestation ID
+    if (attestationId) {
+      const clip = await getClipByAttestationId(c.env.DB, attestationId)
 
-        if (!clip) {
-          return c.json(formatError('Clip not found', 404), 404);
-        }
-
-        return c.json(formatSuccess(clip));
+      if (!clip) {
+        return c.json(formatError('Clip not found', 404), 404)
       }
 
-      // List clips by user address
-      if (userAddress) {
-        const clips = await getUserClips(c.env.DB, userAddress, { limit, offset });
-        return c.json(formatSuccess(clips));
-      }
-
-      // This should never happen due to schema validation, but TypeScript needs it
-      return c.json(formatError('Either userAddress or attestationId must be provided', 400), 400);
-    } catch (error) {
-      console.error('Error fetching clips:', error);
-      return c.json(formatError('Failed to fetch clips', 500), 500);
+      return c.json(formatSuccess(clip))
     }
+
+    // List clips by user address
+    if (userAddress) {
+      const clips = await getUserClips(c.env.DB, userAddress, { limit, offset })
+      return c.json(formatSuccess(clips))
+    }
+
+    // This should never happen due to schema validation, but TypeScript needs it
+    return c.json(formatError('Either userAddress or attestationId must be provided', 400), 400)
+  } catch (error) {
+    console.error('Error fetching clips:', error)
+    return c.json(formatError('Failed to fetch clips', 500), 500)
   }
-);
+})
 
 /**
  * GET /api/entries/:hash
@@ -94,24 +93,23 @@ clipRoutes.get(
  * Returns URL entry metadata by hash.
  */
 clipRoutes.get('/entries/:hash', async (c) => {
-  const urlHash = c.req.param('hash');
+  const urlHash = c.req.param('hash')
 
   try {
-    const urlEntry = await c.env.DB
-      .prepare('SELECT * FROM url_entries WHERE url_hash = ?')
+    const urlEntry = await c.env.DB.prepare('SELECT * FROM url_entries WHERE url_hash = ?')
       .bind(urlHash)
-      .first();
+      .first()
 
     if (!urlEntry) {
-      return c.json(formatError('URL entry not found', 404), 404);
+      return c.json(formatError('URL entry not found', 404), 404)
     }
 
-    return c.json(formatSuccess(urlEntry));
+    return c.json(formatSuccess(urlEntry))
   } catch (error) {
-    console.error('Error fetching URL entry:', error);
-    return c.json(formatError('Failed to fetch URL entry', 500), 500);
+    console.error('Error fetching URL entry:', error)
+    return c.json(formatError('Failed to fetch URL entry', 500), 500)
   }
-});
+})
 
 /**
  * GET /api/entries/:hash/clips
@@ -119,24 +117,20 @@ clipRoutes.get('/entries/:hash', async (c) => {
  * Returns clips for a specific URL with sorting and pagination.
  * Query parameters: sortBy (newest/oldest/popular), limit, offset
  */
-clipRoutes.get(
-  '/entries/:hash/clips',
-  zValidator('query', UrlEntryClipsQuerySchema),
-  async (c) => {
-    const urlHash = c.req.param('hash');
-    const { sortBy, limit, offset } = c.req.valid('query');
+clipRoutes.get('/entries/:hash/clips', zValidator('query', UrlEntryClipsQuerySchema), async (c) => {
+  const urlHash = c.req.param('hash')
+  const { sortBy, limit, offset } = c.req.valid('query')
 
-    try {
-      const clips = await getClipsForUrl(c.env.DB, urlHash, {
-        sortBy,
-        limit,
-        offset,
-      });
+  try {
+    const clips = await getClipsForUrl(c.env.DB, urlHash, {
+      sortBy,
+      limit,
+      offset
+    })
 
-      return c.json(formatSuccess(clips));
-    } catch (error) {
-      console.error('Error fetching clips for URL:', error);
-      return c.json(formatError('Failed to fetch clips', 500), 500);
-    }
+    return c.json(formatSuccess(clips))
+  } catch (error) {
+    console.error('Error fetching clips for URL:', error)
+    return c.json(formatError('Failed to fetch clips', 500), 500)
   }
-);
+})
