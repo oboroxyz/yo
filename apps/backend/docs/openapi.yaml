@@ -140,22 +140,35 @@ paths:
 
   /api/clips:
     get:
-      summary: List user clips
-      description: Get a paginated list of clips for a specific user
+      summary: Get clips by user address or attestation ID
+      description: |
+        Get clips using one of two modes:
+        - By userAddress: Returns a paginated list of clips for a specific user (requires auth)
+        - By attestationId: Returns a single clip by EAS attestation ID (public, no auth required)
+
+        Note: Must provide either userAddress OR attestationId, but not both.
       tags: [Clips]
-      operationId: listClips
+      operationId: getClips
       security:
         - BearerAuth: []
         - DevAddressHeader: []
+        - {} # Public when using attestationId
       parameters:
-        - name: user
+        - name: userAddress
           in: query
-          required: true
-          description: Ethereum address of the user
+          required: false
+          description: Ethereum address of the user (for listing user clips)
           schema:
             type: string
             pattern: '^0x[a-fA-F0-9]{40}$'
             example: "0x1234567890123456789012345678901234567890"
+        - name: attestationId
+          in: query
+          required: false
+          description: EAS attestation ID (for getting a single clip)
+          schema:
+            type: string
+            example: "0xabc123..."
         - $ref: '#/components/parameters/Limit'
         - $ref: '#/components/parameters/Offset'
       responses:
@@ -164,16 +177,27 @@ paths:
           content:
             application/json:
               schema:
-                allOf:
-                  - $ref: '#/components/schemas/PaginatedResponse'
+                oneOf:
                   - type: object
+                    description: Single clip response (when using attestationId)
                     properties:
                       data:
-                        type: array
-                        items:
-                          $ref: '#/components/schemas/ClipWithMetadata'
+                        $ref: '#/components/schemas/Clip'
+                  - allOf:
+                      - $ref: '#/components/schemas/PaginatedResponse'
+                      - type: object
+                        description: Paginated list response (when using userAddress)
+                        properties:
+                          data:
+                            type: array
+                            items:
+                              $ref: '#/components/schemas/ClipWithMetadata'
+        '400':
+          $ref: '#/components/responses/BadRequest'
         '401':
           $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
         '429':
           $ref: '#/components/responses/TooManyRequests'
 
@@ -558,6 +582,40 @@ components:
           minimum: 0
           maximum: 1
           example: 1.0
+
+    Clip:
+      type: object
+      properties:
+        id:
+          type: string
+          example: "cm4abc123def"
+        attestationId:
+          type: string
+          example: "0xabc123..."
+        userAddress:
+          $ref: '#/components/schemas/EthereumAddress'
+        url:
+          type: string
+          format: uri
+          example: "https://example.com/article"
+        urlHash:
+          $ref: '#/components/schemas/UrlHash'
+        canonicalUrl:
+          type: string
+          format: uri
+          example: "https://example.com/article"
+        comment:
+          type: string
+          nullable: true
+          example: "Great article!"
+        createdAt:
+          type: string
+          format: date-time
+          example: "2025-01-20T10:00:00.000Z"
+        updatedAt:
+          type: string
+          format: date-time
+          example: "2025-01-20T10:00:00.000Z"
 
     ClipWithMetadata:
       type: object

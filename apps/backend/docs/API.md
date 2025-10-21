@@ -266,22 +266,65 @@ Receive EAS (Ethereum Attestation Service) webhook events to create clips.
 
 #### GET /api/clips
 
-List clips for a specific user.
+Get clips by user address or attestation ID.
 
-**Authentication**: Required
+**Authentication**:
+- Required when using `userAddress` parameter
+- Not required when using `attestationId` parameter (public)
 
 **Query Parameters**:
 
 | Parameter | Type | Required | Default | Description |
 |-----------|------|----------|---------|-------------|
-| `user` | string | Yes | - | Ethereum address of the user |
-| `limit` | number | No | 50 | Number of results per page (max 100) |
-| `offset` | number | No | 0 | Number of results to skip |
+| `userAddress` | string | No* | - | Ethereum address (0x...) - returns paginated list of user's clips |
+| `attestationId` | string | No* | - | EAS attestation ID - returns single clip |
+| `limit` | integer | No | 20 | Number of results per page (1-100, only for userAddress) |
+| `offset` | integer | No | 0 | Number of results to skip (only for userAddress) |
 
-**Example Request**:
+\* **Either `userAddress` OR `attestationId` must be provided, but not both.**
+
+---
+
+**Example 1: Get single clip by attestation ID**
 
 ```http
-GET /api/clips?user=0x1234567890123456789012345678901234567890&limit=10&offset=0
+GET /api/clips?attestationId=0xabc123...
+```
+
+**Response**: `200 OK`
+
+```json
+{
+  "data": {
+    "id": "cm4abc123def",
+    "attestationId": "0xabc123...",
+    "userAddress": "0x1234567890123456789012345678901234567890",
+    "url": "https://example.com/article",
+    "urlHash": "abc123def456",
+    "canonicalUrl": "https://example.com/article",
+    "comment": "Great article!",
+    "createdAt": "2025-01-20T10:00:00.000Z",
+    "updatedAt": "2025-01-20T10:00:00.000Z"
+  }
+}
+```
+
+**404 Not Found**:
+```json
+{
+  "error": {
+    "message": "Clip not found",
+    "code": 404
+  }
+}
+```
+
+---
+
+**Example 2: List clips for a user**
+
+```http
+GET /api/clips?userAddress=0x1234567890123456789012345678901234567890&limit=10&offset=0
 Authorization: Bearer <your-jwt-token>
 ```
 
