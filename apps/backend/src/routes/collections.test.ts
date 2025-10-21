@@ -159,7 +159,7 @@ describe('Collection Routes', () => {
   });
 
   describe('GET /api/collections/:user/:slug', () => {
-    it('should return collection with metadata and bookmark count', async () => {
+    it('should return collection with metadata and clip count', async () => {
       const mockCollection = {
         id: 'collection-1',
         user_address: '0x1234567890123456789012345678901234567890',
@@ -175,7 +175,7 @@ describe('Collection Routes', () => {
         updated_at: '2025-01-02T00:00:00.000Z',
       };
 
-      // Mock bookmark count query
+      // Mock clip count query
       const countStmt = {
         bind: vi.fn().mockReturnThis(),
         first: vi.fn().mockResolvedValue({ count: 15 }),
@@ -205,7 +205,7 @@ describe('Collection Routes', () => {
         id: 'collection-1',
         slug: 'web3-resources',
         title: 'My Web3 Resources',
-        bookmarkCount: 15,
+        clipCount: 15,
       });
     });
 
@@ -230,10 +230,10 @@ describe('Collection Routes', () => {
     });
   });
 
-  describe('POST /api/collections/:id/bookmarks', () => {
-    it('should add bookmark to collection', async () => {
+  describe('POST /api/collections/:id/clips', () => {
+    it('should add clip to collection', async () => {
       const linkData = {
-        bookmarkId: 'bookmark-1',
+        clipId: 'clip-1',
         note: 'Great resource on smart contracts',
         position: 1,
       };
@@ -265,7 +265,7 @@ describe('Collection Routes', () => {
         .mockReturnValueOnce(updateStmt); // Update timestamp
 
       const res = await app.request(
-        '/api/collections/collection-1/bookmarks',
+        '/api/collections/collection-1/clips',
         {
           method: 'POST',
           headers: {
@@ -285,7 +285,7 @@ describe('Collection Routes', () => {
 
     it('should return 403 when adding to another user collection', async () => {
       const linkData = {
-        bookmarkId: 'bookmark-1',
+        clipId: 'clip-1',
       };
 
       // Mock collection ownership check (different owner)
@@ -300,7 +300,7 @@ describe('Collection Routes', () => {
       (mockEnv.DB.prepare as any).mockReturnValueOnce(collectionStmt);
 
       const res = await app.request(
-        '/api/collections/collection-1/bookmarks',
+        '/api/collections/collection-1/clips',
         {
           method: 'POST',
           headers: {
@@ -320,7 +320,7 @@ describe('Collection Routes', () => {
 
     it('should return 404 for non-existent collection', async () => {
       const linkData = {
-        bookmarkId: 'bookmark-1',
+        clipId: 'clip-1',
       };
 
       const collectionStmt = {
@@ -331,7 +331,7 @@ describe('Collection Routes', () => {
       (mockEnv.DB.prepare as any).mockReturnValueOnce(collectionStmt);
 
       const res = await app.request(
-        '/api/collections/non-existent/bookmarks',
+        '/api/collections/non-existent/clips',
         {
           method: 'POST',
           headers: {
@@ -348,7 +348,7 @@ describe('Collection Routes', () => {
   });
 
   describe('DELETE /api/collections/:id', () => {
-    it('should delete collection and cascade delete bookmarks', async () => {
+    it('should delete collection and cascade delete clips', async () => {
       // Mock collection ownership check
       const collectionStmt = {
         bind: vi.fn().mockReturnThis(),

@@ -1,18 +1,18 @@
-import { NextRequest, NextResponse } from "next/server";
 import { EAS, SchemaEncoder } from "@ethereum-attestation-service/eas-sdk";
 import { ethers } from "ethers";
+import { type NextRequest, NextResponse } from "next/server";
 
 type Props = {
   params: Promise<{ uid: string }>;
 };
 
 const EAS_CONTRACT_ADDRESS = "0x4200000000000000000000000000000000000021";
-const BOOKMARK_SCHEMA_UID = "0x82f0c11a0ce7f9202213b65d62e78f49334263a71275d23f16ea5b806a6e8438";
+const _BOOKMARK_SCHEMA_UID = "0x82f0c11a0ce7f9202213b65d62e78f49334263a71275d23f16ea5b806a6e8438";
 
 // GraphQL endpoint for EAS on Base Sepolia
 const EAS_GRAPHQL_URL = "https://base-sepolia.easscan.org/graphql";
 
-export async function GET(request: NextRequest, { params }: Props) {
+export async function GET(_request: NextRequest, { params }: Props) {
   const { uid } = await params;
 
   try {
@@ -71,8 +71,8 @@ export async function GET(request: NextRequest, { params }: Props) {
       attester: attestation.attester,
       recipient: attestation.recipient,
       schema: attestation.schema.id,
-      time: parseInt(attestation.time),
-      expirationTime: parseInt(attestation.expirationTime),
+      time: parseInt(attestation.time, 10),
+      expirationTime: parseInt(attestation.expirationTime, 10),
       revoked: attestation.revoked,
       data: {
         url: decodedData[0].value.value as string,
@@ -100,7 +100,6 @@ export async function GET(request: NextRequest, { params }: Props) {
 
 // Fallback function to get attestation directly from chain
 async function getAttestationOnchain(uid: string) {
-  try {
     // Use public RPC for Base Sepolia
     const provider = new ethers.JsonRpcProvider(
       "https://sepolia.base.org"
@@ -138,7 +137,4 @@ async function getAttestationOnchain(uid: string) {
     };
 
     return NextResponse.json(formattedData);
-  } catch (error) {
-    throw error;
-  }
 }

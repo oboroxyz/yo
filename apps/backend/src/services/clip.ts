@@ -1,7 +1,7 @@
 /**
- * Bookmark Service
+ * Clip Service
  *
- * Handles bookmark creation, retrieval, and management operations.
+ * Handles clip creation, retrieval, and management operations.
  * Integrates with URL normalization and hash generation for consistent URL handling.
  */
 
@@ -9,9 +9,9 @@ import { generateUrlHash } from './url-hash';
 import { normalizeUrl } from './url-normalization';
 
 /**
- * Bookmark creation input
+ * Clip creation input
  */
-export interface CreateBookmarkInput {
+export interface CreateClipInput {
   attestationId: string;
   userAddress: string;
   url: string;
@@ -19,9 +19,9 @@ export interface CreateBookmarkInput {
 }
 
 /**
- * Bookmark database record
+ * Clip database record
  */
-export interface Bookmark {
+export interface Clip {
   id: string;
   attestation_id: string;
   user_address: string;
@@ -42,9 +42,9 @@ export interface PaginationOptions {
 }
 
 /**
- * URL bookmark query options
+ * URL clip query options
  */
-export interface UrlBookmarksOptions extends PaginationOptions {
+export interface UrlClipsOptions extends PaginationOptions {
   sortBy: 'newest' | 'oldest' | 'popular';
 }
 
@@ -63,17 +63,17 @@ function generateUUID(): string {
 }
 
 /**
- * Create a new bookmark from EAS attestation
+ * Create a new clip from EAS attestation
  *
- * Creates bookmark record and manages URL entry (create or update).
+ * Creates clip record and manages URL entry (create or update).
  * Uses transaction-like logic to ensure atomic operations.
  *
  * @param db - D1 database instance
- * @param input - Bookmark creation data
- * @returns Created bookmark record
+ * @param input - Clip creation data
+ * @returns Created clip record
  * @throws Error if validation fails or duplicate attestation ID
  */
-export async function createBookmark(db: D1Database, input: CreateBookmarkInput): Promise<Bookmark> {
+export async function createClip(db: D1Database, input: CreateClipInput): Promise<Clip> {
   // Validate input
   if (!isValidEthereumAddress(input.userAddress)) {
     throw new Error('Invalid Ethereum address format');
@@ -85,11 +85,11 @@ export async function createBookmark(db: D1Database, input: CreateBookmarkInput)
   try {
     normalizedUrl = normalizeUrl(input.url);
     urlHash = await generateUrlHash(input.url);
-  } catch (error) {
+  } catch (_error) {
     throw new Error('Invalid URL');
   }
 
-  const bookmarkId = generateUUID();
+  const clipId = generateUUID();
   const now = new Date().toISOString();
 
   try {
@@ -99,14 +99,14 @@ export async function createBookmark(db: D1Database, input: CreateBookmarkInput)
       .bind(urlHash)
       .first<{ id: string; url_hash: string }>();
 
-    // Insert bookmark
+    // Insert clip
     await db
       .prepare(
-        `INSERT INTO bookmarks (id, attestation_id, user_address, url, url_hash, canonical_url, comment, created_at, updated_at)
+        `INSERT INTO clips (id, attestation_id, user_address, url, url_hash, canonical_url, comment, created_at, updated_at)
          VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`
       )
       .bind(
-        bookmarkId,
+        clipId,
         input.attestationId,
         input.userAddress,
         input.url,
@@ -118,21 +118,21 @@ export async function createBookmark(db: D1Database, input: CreateBookmarkInput)
       )
       .run();
 
-    // Create bookmark_metadata record with pending status
+    // Create clip_metadata record with pending status
     await db
       .prepare(
-        `INSERT INTO bookmark_metadata (bookmark_id, url_hash, fetch_status, last_fetched_at)
+        `INSERT INTO clip_metadata (clip_id, url_hash, fetch_status, last_fetched_at)
          VALUES (?, ?, 'pending', ?)`
       )
-      .bind(bookmarkId, urlHash, now)
+      .bind(clipId, urlHash, now)
       .run();
 
     if (existingUrlEntry) {
-      // Update existing URL entry: increment count, update last_bookmarked_at
+      // Update existing URL entry: increment count, update last_clipped_at
       await db
         .prepare(
           `UPDATE url_entries
-           SET total_bookmarks = total_bookmarks + 1, last_bookmarked_at = ?
+           SET total_clips = total_clips + 1, last_clipped_at = ?
            WHERE id = ?`
         )
         .bind(now, existingUrlEntry.id)
@@ -142,16 +142,16 @@ export async function createBookmark(db: D1Database, input: CreateBookmarkInput)
       const urlEntryId = generateUUID();
       await db
         .prepare(
-          `INSERT INTO url_entries (id, url, url_hash, normalized_url, total_bookmarks, first_bookmarked_at, last_bookmarked_at)
+          `INSERT INTO url_entries (id, url, url_hash, normalized_url, total_clips, first_clipped_at, last_clipped_at)
            VALUES (?, ?, ?, ?, ?, ?, ?)`
         )
         .bind(urlEntryId, input.url, urlHash, normalizedUrl, 1, now, now)
         .run();
     }
 
-    // Return created bookmark
+    // Return created clip
     return {
-      id: bookmarkId,
+      id: clipId,
       attestation_id: input.attestationId,
       user_address: input.userAddress,
       url: input.url,
@@ -163,75 +163,75 @@ export async function createBookmark(db: D1Database, input: CreateBookmarkInput)
     };
   } catch (error) {
     // Check for duplicate attestation ID
-    if (error instanceof Error && error.message.includes('UNIQUE constraint failed: bookmarks.attestation_id')) {
-      throw new Error('Bookmark with this attestation ID already exists');
+    if (error instanceof Error && error.message.includes('UNIQUE constraint failed: clips.attestation_id')) {
+      throw new Error('Clip with this attestation ID already exists');
     }
     throw error;
   }
 }
 
 /**
- * Get bookmark by attestation ID
+ * Get clip by attestation ID
  *
  * @param db - D1 database instance
  * @param attestationId - EAS attestation ID
- * @returns Bookmark record or null if not found
+ * @returns Clip record or null if not found
  */
-export async function getBookmarkByAttestationId(
+export async function getClipByAttestationId(
   db: D1Database,
   attestationId: string
-): Promise<Bookmark | null> {
+): Promise<Clip | null> {
   const result = await db
-    .prepare('SELECT * FROM bookmarks WHERE attestation_id = ?')
+    .prepare('SELECT * FROM clips WHERE attestation_id = ?')
     .bind(attestationId)
-    .first<Bookmark>();
+    .first<Clip>();
 
   return result || null;
 }
 
 /**
- * Get user bookmarks with pagination
+ * Get user clips with pagination
  *
- * Returns bookmarks sorted by created_at descending (newest first).
+ * Returns clips sorted by created_at descending (newest first).
  *
  * @param db - D1 database instance
  * @param userAddress - Ethereum address
  * @param options - Pagination options
- * @returns Array of bookmarks
+ * @returns Array of clips
  */
-export async function getUserBookmarks(
+export async function getUserClips(
   db: D1Database,
   userAddress: string,
   options: PaginationOptions
-): Promise<Bookmark[]> {
+): Promise<Clip[]> {
   const result = await db
     .prepare(
-      `SELECT * FROM bookmarks
+      `SELECT * FROM clips
        WHERE user_address = ?
        ORDER BY created_at DESC
        LIMIT ? OFFSET ?`
     )
     .bind(userAddress, options.limit, options.offset)
-    .all<Bookmark>();
+    .all<Clip>();
 
   return result.results;
 }
 
 /**
- * Get bookmarks for a URL hash
+ * Get clips for a URL hash
  *
- * Aggregates all bookmarks for a specific URL with sorting options.
+ * Aggregates all clips for a specific URL with sorting options.
  *
  * @param db - D1 database instance
  * @param urlHash - URL hash (16-char hex)
  * @param options - Query options including pagination and sorting
- * @returns Array of bookmarks
+ * @returns Array of clips
  */
-export async function getBookmarksForUrl(
+export async function getClipsForUrl(
   db: D1Database,
   urlHash: string,
-  options: UrlBookmarksOptions
-): Promise<Bookmark[]> {
+  options: UrlClipsOptions
+): Promise<Clip[]> {
   const orderBy =
     options.sortBy === 'oldest'
       ? 'ORDER BY created_at ASC'
@@ -241,13 +241,13 @@ export async function getBookmarksForUrl(
 
   const result = await db
     .prepare(
-      `SELECT * FROM bookmarks
+      `SELECT * FROM clips
        WHERE url_hash = ?
        ${orderBy}
        LIMIT ? OFFSET ?`
     )
     .bind(urlHash, options.limit, options.offset)
-    .all<Bookmark>();
+    .all<Clip>();
 
   return result.results;
 }

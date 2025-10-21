@@ -1,10 +1,10 @@
 import { integer, real, sqliteTable, text } from 'drizzle-orm/sqlite-core';
 
 /**
- * Core bookmark data
- * Stores individual bookmark attestations from EAS
+ * Core clip data
+ * Stores individual clip attestations from EAS
  */
-export const bookmarks = sqliteTable('bookmarks', {
+export const clips = sqliteTable('clips', {
   id: text('id').primaryKey(),
   attestationId: text('attestation_id').notNull().unique(),
   userAddress: text('user_address').notNull(),
@@ -17,17 +17,17 @@ export const bookmarks = sqliteTable('bookmarks', {
 });
 
 /**
- * URL entries - aggregated bookmark data per URL
- * Stores metadata about unique URLs that have been bookmarked
+ * URL entries - aggregated clip data per URL
+ * Stores metadata about unique URLs that have been clipped
  */
 export const urlEntries = sqliteTable('url_entries', {
   id: text('id').primaryKey(),
   url: text('url').notNull().unique(),
   urlHash: text('url_hash').notNull().unique(),
   normalizedUrl: text('normalized_url').notNull(),
-  totalBookmarks: integer('total_bookmarks').default(0),
-  firstBookmarkedAt: text('first_bookmarked_at'),
-  lastBookmarkedAt: text('last_bookmarked_at'),
+  totalClips: integer('total_clips').default(0),
+  firstClippedAt: text('first_clipped_at'),
+  lastClippedAt: text('last_clipped_at'),
 });
 
 /**
@@ -43,7 +43,7 @@ export const userProfiles = sqliteTable('user_profiles', {
   farcasterFid: integer('farcaster_fid'),
   avatarUrl: text('avatar_url'),
   bio: text('bio'),
-  totalBookmarks: integer('total_bookmarks').default(0),
+  totalClips: integer('total_clips').default(0),
   reputationScore: integer('reputation_score').default(0),
   createdAt: text('created_at').default("datetime('now')"),
   updatedAt: text('updated_at').default("datetime('now')"),
@@ -64,7 +64,7 @@ export const ensHistory = sqliteTable('ens_history', {
 
 /**
  * Collections
- * User-curated lists of bookmarks
+ * User-curated lists of clips
  */
 export const collections = sqliteTable('collections', {
   id: text('id').primaryKey(),
@@ -82,23 +82,23 @@ export const collections = sqliteTable('collections', {
 });
 
 /**
- * Collection bookmarks - many-to-many relationship
- * Links bookmarks to collections with positioning
+ * Collection clips - many-to-many relationship
+ * Links clips to collections with positioning
  */
-export const collectionBookmarks = sqliteTable('collection_bookmarks', {
+export const collectionClips = sqliteTable('collection_clips', {
   collectionId: text('collection_id').notNull().references(() => collections.id, { onDelete: 'cascade' }),
-  bookmarkId: text('bookmark_id').notNull().references(() => bookmarks.id),
+  clipId: text('clip_id').notNull().references(() => clips.id),
   note: text('note'),
   position: integer('position'),
   addedAt: text('added_at').default("datetime('now')"),
 });
 
 /**
- * Bookmark metadata
- * Rich metadata extracted from bookmarked URLs
+ * Clip metadata
+ * Rich metadata extracted from clipped URLs
  */
-export const bookmarkMetadata = sqliteTable('bookmark_metadata', {
-  bookmarkId: text('bookmark_id').primaryKey().references(() => bookmarks.id),
+export const clipMetadata = sqliteTable('clip_metadata', {
+  clipId: text('clip_id').primaryKey().references(() => clips.id),
   urlHash: text('url_hash'),
   title: text('title'),
   ogTitle: text('og_title'),
@@ -124,11 +124,11 @@ export const tags = sqliteTable('tags', {
 });
 
 /**
- * Bookmark tags - many-to-many relationship
- * Links tags to bookmarks with source tracking
+ * Clip tags - many-to-many relationship
+ * Links tags to clips with source tracking
  */
-export const bookmarkTags = sqliteTable('bookmark_tags', {
-  bookmarkId: text('bookmark_id').notNull().references(() => bookmarks.id),
+export const clipTags = sqliteTable('clip_tags', {
+  clipId: text('clip_id').notNull().references(() => clips.id),
   tagId: integer('tag_id').notNull().references(() => tags.id),
   source: text('source', { enum: ['user', 'auto', 'social'] }),
   confidence: real('confidence').default(1.0),

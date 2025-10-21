@@ -5,14 +5,13 @@
  * Called from metadata enrichment within the same execution context.
  */
 
-import type { D1Database } from '@cloudflare/workers-types';
-import type { Ai } from '@cloudflare/workers-types';
+import type { Ai, D1Database } from '@cloudflare/workers-types';
 
 /**
  * Tag processing job parameters
  */
 export interface TagProcessingJob {
-  bookmarkId: string;
+  clipId: string;
   title: string | null;
   description: string | null;
   keywords: string[];
@@ -126,11 +125,11 @@ async function storeTag(
 }
 
 /**
- * Link a tag to a bookmark
+ * Link a tag to a clip
  */
-async function linkTagToBookmark(
+async function linkTagToClip(
   db: D1Database,
-  bookmarkId: string,
+  clipId: string,
   tagId: number,
   source: TagSource,
   confidence: number = 1.0
@@ -139,15 +138,15 @@ async function linkTagToBookmark(
     await db
       .prepare(
         `
-        INSERT INTO bookmark_tags (bookmark_id, tag_id, source, confidence)
+        INSERT INTO clip_tags (clip_id, tag_id, source, confidence)
         VALUES (?, ?, ?, ?)
         ON CONFLICT DO NOTHING
       `
       )
-      .bind(bookmarkId, tagId, source, confidence)
+      .bind(clipId, tagId, source, confidence)
       .run();
   } catch (error) {
-    console.error('[TagProcessing] Failed to link tag to bookmark:', error);
+    console.error('[TagProcessing] Failed to link tag to clip:', error);
     // Non-fatal - continue processing other tags
   }
 }
@@ -164,7 +163,7 @@ export async function processTags(
   ai: Ai
 ): Promise<void> {
   try {
-    console.log(`[TagProcessing] Starting for bookmark ${job.bookmarkId}`);
+    console.log(`[TagProcessing] Starting for clip ${job.clipId}`);
 
     // Combine all tag sources
     const allTags: Array<{ name: string; source: TagSource; confidence: number }> = [];
@@ -202,13 +201,13 @@ export async function processTags(
     for (const [tagName, { source, confidence }] of uniqueTags) {
       const tagId = await storeTag(db, tagName, source);
       if (tagId) {
-        await linkTagToBookmark(db, job.bookmarkId, tagId, source, confidence);
+        await linkTagToClip(db, job.clipId, tagId, source, confidence);
       }
     }
 
-    console.log(`[TagProcessing] Completed for bookmark ${job.bookmarkId}. Processed ${uniqueTags.size} tags.`);
+    console.log(`[TagProcessing] Completed for clip ${job.clipId}. Processed ${uniqueTags.size} tags.`);
   } catch (error) {
-    console.error(`[TagProcessing] Failed for bookmark ${job.bookmarkId}:`, error);
+    console.error(`[TagProcessing] Failed for clip ${job.clipId}:`, error);
     // Non-fatal - tag processing failures should not break metadata enrichment
   }
 }

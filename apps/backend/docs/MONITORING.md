@@ -153,7 +153,7 @@ All logs include:
   "message": "Request completed",
   "context": {
     "method": "GET",
-    "path": "/api/bookmarks",
+    "path": "/api/clips",
     "status": 200,
     "duration_ms": 45,
     "userAddress": "0x1234567890123456789012345678901234567890"
@@ -172,7 +172,7 @@ console.log(`[${method}] ${url.pathname} - ${status} (${duration}ms)`);
 
 **Example output**:
 ```
-[GET] /api/bookmarks - 200 (45ms)
+[GET] /api/clips - 200 (45ms)
 [POST] /webhook/eas - 201 (123ms)
 [GET] /api/entries/abc123def456 - 404 (12ms)
 ```
@@ -183,13 +183,13 @@ Errors are logged with stack traces:
 
 ```typescript
 console.error('[Webhook] Processing error:', error);
-console.error('[MetadataEnrichment] Failed for bookmark:', error);
+console.error('[MetadataEnrichment] Failed for clip:', error);
 ```
 
 **Example output**:
 ```
-[Webhook] Processing error: Error: Bookmark with this attestation ID already exists
-    at createBookmark (src/services/bookmark.ts:45)
+[Webhook] Processing error: Error: Clip with this attestation ID already exists
+    at createClip (src/services/clip.ts:45)
     at POST /webhook/eas (src/routes/webhook.ts:61)
 ```
 
@@ -247,7 +247,7 @@ Track custom metrics using logs:
 ```typescript
 // Example: Track metadata enrichment duration
 console.log('[Metrics] Metadata enrichment completed', {
-  bookmarkId: job.bookmarkId,
+  clipId: job.clipId,
   duration_ms: Date.now() - startTime,
   fetch_status: 'completed'
 });
@@ -270,7 +270,7 @@ Based on requirements (from design document):
 | Endpoint | Target Latency (p95) | Current |
 |----------|---------------------|---------|
 | POST /webhook/eas | < 200ms | Monitor |
-| GET /api/bookmarks | < 100ms | Monitor |
+| GET /api/clips | < 100ms | Monitor |
 | GET /api/entries/:hash | < 100ms | Monitor |
 | Background metadata fetch | < 10s timeout | ✓ |
 
@@ -346,7 +346,7 @@ try {
   // Operation
 } catch (error) {
   console.error('[Context] Error description:', error, {
-    bookmarkId: job.bookmarkId,
+    clipId: job.clipId,
     url: job.url,
     // Additional context
   });
@@ -390,7 +390,7 @@ wrangler d1 execute yo-db --command "SELECT 1"
 
 #### Metadata Enrichment Failures
 
-**Symptom**: `fetch_status: 'failed'` in bookmark_metadata
+**Symptom**: `fetch_status: 'failed'` in clip_metadata
 
 **Causes**:
 - URL timeout (> 10 seconds)
@@ -507,13 +507,13 @@ if (duration > 100) {
 Track metadata enrichment performance:
 
 ```typescript
-console.log('[MetadataEnrichment] Started for bookmark', bookmarkId);
+console.log('[MetadataEnrichment] Started for clip', clipId);
 const start = Date.now();
 
 // ... enrichment logic ...
 
 console.log('[MetadataEnrichment] Completed', {
-  bookmarkId,
+  clipId,
   duration_ms: Date.now() - start,
   fetch_status: 'completed'
 });

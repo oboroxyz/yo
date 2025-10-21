@@ -2,8 +2,8 @@
 -- Created: 2025-10-19
 -- Description: Creates all tables for yo! API
 
--- Core bookmark data
-CREATE TABLE bookmarks (
+-- Core clip data
+CREATE TABLE clips (
   id TEXT PRIMARY KEY,
   attestation_id TEXT UNIQUE NOT NULL,
   user_address TEXT NOT NULL,
@@ -15,19 +15,19 @@ CREATE TABLE bookmarks (
   updated_at TEXT DEFAULT (datetime('now'))
 );
 
-CREATE INDEX idx_bookmarks_user ON bookmarks(user_address);
-CREATE INDEX idx_bookmarks_url_hash ON bookmarks(url_hash);
-CREATE INDEX idx_bookmarks_created ON bookmarks(created_at DESC);
+CREATE INDEX idx_clips_user ON clips(user_address);
+CREATE INDEX idx_clips_url_hash ON clips(url_hash);
+CREATE INDEX idx_clips_created ON clips(created_at DESC);
 
--- URL entries (aggregated bookmark data per URL)
+-- URL entries (aggregated clip data per URL)
 CREATE TABLE url_entries (
   id TEXT PRIMARY KEY,
   url TEXT UNIQUE NOT NULL,
   url_hash TEXT UNIQUE NOT NULL,
   normalized_url TEXT NOT NULL,
-  total_bookmarks INTEGER DEFAULT 0,
-  first_bookmarked_at TEXT,
-  last_bookmarked_at TEXT
+  total_clips INTEGER DEFAULT 0,
+  first_clipped_at TEXT,
+  last_clipped_at TEXT
 );
 
 CREATE INDEX idx_url_entries_hash ON url_entries(url_hash);
@@ -42,7 +42,7 @@ CREATE TABLE user_profiles (
   farcaster_fid INTEGER,
   avatar_url TEXT,
   bio TEXT,
-  total_bookmarks INTEGER DEFAULT 0,
+  total_clips INTEGER DEFAULT 0,
   reputation_score INTEGER DEFAULT 0,
   created_at TEXT DEFAULT (datetime('now')),
   updated_at TEXT DEFAULT (datetime('now'))
@@ -85,23 +85,23 @@ CREATE TABLE collections (
 CREATE INDEX idx_collections_public ON collections(is_public, updated_at DESC);
 CREATE INDEX idx_collections_featured ON collections(is_featured, like_count DESC);
 
--- Collection bookmarks (many-to-many)
-CREATE TABLE collection_bookmarks (
+-- Collection clips (many-to-many)
+CREATE TABLE collection_clips (
   collection_id TEXT,
-  bookmark_id TEXT,
+  clip_id TEXT,
   note TEXT,
   position INTEGER,
   added_at TEXT DEFAULT (datetime('now')),
-  PRIMARY KEY (collection_id, bookmark_id),
+  PRIMARY KEY (collection_id, clip_id),
   FOREIGN KEY (collection_id) REFERENCES collections(id) ON DELETE CASCADE,
-  FOREIGN KEY (bookmark_id) REFERENCES bookmarks(id)
+  FOREIGN KEY (clip_id) REFERENCES clips(id)
 );
 
-CREATE INDEX idx_collection_bookmarks_order ON collection_bookmarks(collection_id, position);
+CREATE INDEX idx_collection_clips_order ON collection_clips(collection_id, position);
 
 -- Metadata storage
-CREATE TABLE bookmark_metadata (
-  bookmark_id TEXT PRIMARY KEY,
+CREATE TABLE clip_metadata (
+  clip_id TEXT PRIMARY KEY,
   url_hash TEXT,
   title TEXT,
   og_title TEXT,
@@ -113,7 +113,7 @@ CREATE TABLE bookmark_metadata (
   published_date TEXT,
   fetch_status TEXT DEFAULT 'pending' CHECK(fetch_status IN ('pending', 'completed', 'failed')),
   last_fetched_at TEXT DEFAULT (datetime('now')),
-  FOREIGN KEY (bookmark_id) REFERENCES bookmarks(id)
+  FOREIGN KEY (clip_id) REFERENCES clips(id)
 );
 
 -- Tags
@@ -124,12 +124,12 @@ CREATE TABLE tags (
   usage_count INTEGER DEFAULT 0
 );
 
-CREATE TABLE bookmark_tags (
-  bookmark_id TEXT,
+CREATE TABLE clip_tags (
+  clip_id TEXT,
   tag_id INTEGER,
   source TEXT CHECK(source IN ('user', 'auto', 'social')),
   confidence REAL DEFAULT 1.0,
-  PRIMARY KEY (bookmark_id, tag_id),
-  FOREIGN KEY (bookmark_id) REFERENCES bookmarks(id),
+  PRIMARY KEY (clip_id, tag_id),
+  FOREIGN KEY (clip_id) REFERENCES clips(id),
   FOREIGN KEY (tag_id) REFERENCES tags(id)
 );

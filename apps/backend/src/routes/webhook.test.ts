@@ -29,7 +29,7 @@ describe('Webhook Routes', () => {
   });
 
   describe('POST /webhook/eas', () => {
-    it('should create bookmark from valid EAS webhook payload', async () => {
+    it('should create clip from valid EAS webhook payload', async () => {
       const webhookPayload = {
         attestationId: '0xattestation123',
         attester: '0x1234567890123456789012345678901234567890',
@@ -54,13 +54,13 @@ describe('Webhook Routes', () => {
         first: vi.fn().mockResolvedValue(null),
       };
 
-      // Mock bookmark insertion
-      const bookmarkStmt = {
+      // Mock clip insertion
+      const clipStmt = {
         bind: vi.fn().mockReturnThis(),
         run: vi.fn().mockResolvedValue({ success: true }),
       };
 
-      // Mock bookmark_metadata insertion
+      // Mock clip_metadata insertion
       const metadataStmt = {
         bind: vi.fn().mockReturnThis(),
         run: vi.fn().mockResolvedValue({ success: true }),
@@ -82,7 +82,7 @@ describe('Webhook Routes', () => {
         .mockReturnValueOnce(userProfileStmt) // User profile lookup
         .mockReturnValueOnce(userProfileInsertStmt) // User profile insertion
         .mockReturnValueOnce(urlEntryStmt) // URL entry lookup
-        .mockReturnValueOnce(bookmarkStmt) // Bookmark insertion
+        .mockReturnValueOnce(clipStmt) // Bookmark insertion
         .mockReturnValueOnce(metadataStmt) // Bookmark metadata insertion
         .mockReturnValueOnce(urlEntryInsertStmt); // URL entry insertion
 
@@ -102,7 +102,7 @@ describe('Webhook Routes', () => {
       expect(json).toMatchObject({
         success: true,
         data: {
-          bookmarkId: expect.any(String),
+          clipId: expect.any(String),
           urlHash: expect.any(String),
         },
       });
@@ -152,18 +152,18 @@ describe('Webhook Routes', () => {
         first: vi.fn().mockResolvedValue({ user_address: webhookPayload.attester }),
       };
 
-      // Mock bookmark insertion that fails (duplicate)
-      const bookmarkStmt = {
+      // Mock clip insertion that fails (duplicate)
+      const clipStmt = {
         bind: vi.fn().mockReturnThis(),
         run: vi.fn().mockRejectedValue(
-          new Error('UNIQUE constraint failed: bookmarks.attestation_id')
+          new Error('UNIQUE constraint failed: clips.attestation_id')
         ),
       };
 
       (mockEnv.DB.prepare as any)
         .mockReturnValueOnce(urlEntryStmt)
         .mockReturnValueOnce(userProfileStmt)
-        .mockReturnValueOnce(bookmarkStmt);
+        .mockReturnValueOnce(clipStmt);
 
       const res = await app.request(
         '/webhook/eas',
@@ -235,8 +235,8 @@ describe('Webhook Routes', () => {
         first: vi.fn().mockResolvedValue(null),
       };
 
-      // Mock bookmark insertion
-      const bookmarkStmt = {
+      // Mock clip insertion
+      const clipStmt = {
         bind: vi.fn().mockReturnThis(),
         run: vi.fn().mockResolvedValue({ success: true }),
       };
@@ -253,7 +253,7 @@ describe('Webhook Routes', () => {
         run: vi.fn().mockResolvedValue({ success: true }),
       };
 
-      // Mock bookmark_metadata insertion
+      // Mock clip_metadata insertion
       const metadataStmt = {
         bind: vi.fn().mockReturnThis(),
         run: vi.fn().mockResolvedValue({ success: true }),
@@ -263,7 +263,7 @@ describe('Webhook Routes', () => {
         .mockReturnValueOnce(userProfileStmt)
         .mockReturnValueOnce(userProfileInsertStmt)
         .mockReturnValueOnce(urlEntryStmt)
-        .mockReturnValueOnce(bookmarkStmt)
+        .mockReturnValueOnce(clipStmt)
         .mockReturnValueOnce(metadataStmt)
         .mockReturnValueOnce(urlEntryInsertStmt);
 

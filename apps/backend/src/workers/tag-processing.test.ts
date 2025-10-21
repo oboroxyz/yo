@@ -46,7 +46,7 @@ describe('processTags', () => {
   describe('Keyword extraction', () => {
     it('should extract keywords from page metadata', async () => {
       const job = {
-        bookmarkId: 'bookmark-123',
+        clipId: 'clip-123',
         title: 'Introduction to TypeScript',
         description: 'Learn about TypeScript, JavaScript, and web development',
         keywords: ['typescript', 'javascript', 'programming'],
@@ -70,7 +70,7 @@ describe('processTags', () => {
 
     it('should handle empty keywords gracefully', async () => {
       const job = {
-        bookmarkId: 'bookmark-empty',
+        clipId: 'clip-empty',
         title: '',
         description: '',
         keywords: [],
@@ -90,7 +90,7 @@ describe('processTags', () => {
   describe('AI categorization', () => {
     it('should use Cloudflare AI for tag suggestions', async () => {
       const job = {
-        bookmarkId: 'bookmark-ai',
+        clipId: 'clip-ai',
         title: 'Machine Learning Basics',
         description: 'Introduction to neural networks and deep learning',
         keywords: ['machine learning', 'ai'],
@@ -118,7 +118,7 @@ describe('processTags', () => {
 
     it('should fallback gracefully if AI fails', async () => {
       const job = {
-        bookmarkId: 'bookmark-ai-fail',
+        clipId: 'clip-ai-fail',
         title: 'Test Article',
         description: 'Test description',
         keywords: ['test'],
@@ -142,7 +142,7 @@ describe('processTags', () => {
   describe('Tag source tracking', () => {
     it('should distinguish user-provided, auto-extracted, and AI-suggested tags', async () => {
       const job = {
-        bookmarkId: 'bookmark-sources',
+        clipId: 'clip-sources',
         title: 'Web Development',
         description: 'Learn HTML, CSS, and JavaScript',
         keywords: ['html', 'css'],
@@ -176,7 +176,7 @@ describe('processTags', () => {
   describe('Tag storage', () => {
     it('should upsert tags with ON CONFLICT handling', async () => {
       const job = {
-        bookmarkId: 'bookmark-upsert',
+        clipId: 'clip-upsert',
         title: 'Test',
         description: 'Test',
         keywords: ['javascript'],
@@ -199,7 +199,7 @@ describe('processTags', () => {
 
     it('should increment usage_count for existing tags', async () => {
       const job = {
-        bookmarkId: 'bookmark-existing',
+        clipId: 'clip-existing',
         title: 'Test',
         description: 'Test',
         keywords: ['popular-tag'],
@@ -219,9 +219,9 @@ describe('processTags', () => {
       expect(insertCalls[0][0]).toContain('usage_count = usage_count + 1');
     });
 
-    it('should create bookmark_tags relationships', async () => {
+    it('should create clip_tags relationships', async () => {
       const job = {
-        bookmarkId: 'bookmark-relationships',
+        clipId: 'clip-relationships',
         title: 'Test',
         description: 'Test',
         keywords: ['tag1', 'tag2'],
@@ -234,9 +234,9 @@ describe('processTags', () => {
 
       await processTags(job, mockDB, mockAI);
 
-      // Verify bookmark_tags insert was called
+      // Verify clip_tags insert was called
       const linkCalls = mockPrepare.mock.calls.filter(call =>
-        call[0].includes('INSERT INTO bookmark_tags')
+        call[0].includes('INSERT INTO clip_tags')
       );
       expect(linkCalls.length).toBeGreaterThan(0);
     });
@@ -245,7 +245,7 @@ describe('processTags', () => {
   describe('Error handling', () => {
     it('should handle database errors gracefully (non-fatal)', async () => {
       const job = {
-        bookmarkId: 'bookmark-db-error',
+        clipId: 'clip-db-error',
         title: 'Test',
         description: 'Test',
         keywords: ['test'],
@@ -260,9 +260,9 @@ describe('processTags', () => {
       await processTags(job, mockDB, mockAI);
     });
 
-    it('should handle idempotent processing (same bookmark processed twice)', async () => {
+    it('should handle idempotent processing (same clip processed twice)', async () => {
       const job = {
-        bookmarkId: 'bookmark-idempotent',
+        clipId: 'clip-idempotent',
         title: 'Test',
         description: 'Test',
         keywords: ['test'],
@@ -277,9 +277,9 @@ describe('processTags', () => {
       await processTags(job, mockDB, mockAI);
       await processTags(job, mockDB, mockAI);
 
-      // Should use ON CONFLICT DO NOTHING for bookmark_tags
+      // Should use ON CONFLICT DO NOTHING for clip_tags
       const linkCalls = mockPrepare.mock.calls.filter(call =>
-        call[0].includes('INSERT INTO bookmark_tags')
+        call[0].includes('INSERT INTO clip_tags')
       );
       expect(linkCalls[0][0]).toContain('ON CONFLICT DO NOTHING');
     });

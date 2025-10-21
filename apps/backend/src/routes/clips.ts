@@ -1,55 +1,55 @@
 /**
- * Bookmark API Routes
+ * Clip API Routes
  *
- * Handles bookmark listing and URL entry endpoints.
+ * Handles clip listing and URL entry endpoints.
  */
 
 import { Hono } from 'hono';
 import { zValidator } from '@hono/zod-validator';
 import { z } from 'zod';
 import type { CloudflareBindings } from '../types/env';
-import { getUserBookmarks, getBookmarksForUrl } from '../services/bookmark';
+import { getUserClips, getClipsForUrl } from '../services/clip';
 import { formatSuccess, formatError } from '../utils/response';
 
 /**
- * Query parameter schema for bookmark listing
+ * Query parameter schema for clip listing
  */
-const BookmarkListQuerySchema = z.object({
+const ClipListQuerySchema = z.object({
   userAddress: z.string().regex(/^0x[a-fA-F0-9]{40}$/),
   limit: z.coerce.number().int().min(1).max(100).default(20),
   offset: z.coerce.number().int().min(0).default(0),
 });
 
 /**
- * Query parameter schema for URL entry bookmarks
+ * Query parameter schema for URL entry clips
  */
-const UrlEntryBookmarksQuerySchema = z.object({
+const UrlEntryClipsQuerySchema = z.object({
   sortBy: z.enum(['newest', 'oldest', 'popular']).default('newest'),
   limit: z.coerce.number().int().min(1).max(100).default(20),
   offset: z.coerce.number().int().min(0).default(0),
 });
 
-export const bookmarkRoutes = new Hono<{ Bindings: CloudflareBindings }>();
+export const clipRoutes = new Hono<{ Bindings: CloudflareBindings }>();
 
 /**
- * GET /api/bookmarks
+ * GET /api/clips
  *
- * Returns user bookmarks with pagination.
+ * Returns user clips with pagination.
  * Query parameters: userAddress (required), limit (default 20), offset (default 0)
  */
-bookmarkRoutes.get(
+clipRoutes.get(
   '/',
-  zValidator('query', BookmarkListQuerySchema),
+  zValidator('query', ClipListQuerySchema),
   async (c) => {
     const { userAddress, limit, offset } = c.req.valid('query');
 
     try {
-      const bookmarks = await getUserBookmarks(c.env.DB, userAddress, { limit, offset });
+      const clips = await getUserClips(c.env.DB, userAddress, { limit, offset });
 
-      return c.json(formatSuccess(bookmarks));
+      return c.json(formatSuccess(clips));
     } catch (error) {
-      console.error('Error fetching user bookmarks:', error);
-      return c.json(formatError('Failed to fetch bookmarks', 500), 500);
+      console.error('Error fetching user clips:', error);
+      return c.json(formatError('Failed to fetch clips', 500), 500);
     }
   }
 );
@@ -59,7 +59,7 @@ bookmarkRoutes.get(
  *
  * Returns URL entry metadata by hash.
  */
-bookmarkRoutes.get('/entries/:hash', async (c) => {
+clipRoutes.get('/entries/:hash', async (c) => {
   const urlHash = c.req.param('hash');
 
   try {
@@ -80,29 +80,29 @@ bookmarkRoutes.get('/entries/:hash', async (c) => {
 });
 
 /**
- * GET /api/entries/:hash/bookmarks
+ * GET /api/entries/:hash/clips
  *
- * Returns bookmarks for a specific URL with sorting and pagination.
+ * Returns clips for a specific URL with sorting and pagination.
  * Query parameters: sortBy (newest/oldest/popular), limit, offset
  */
-bookmarkRoutes.get(
-  '/entries/:hash/bookmarks',
-  zValidator('query', UrlEntryBookmarksQuerySchema),
+clipRoutes.get(
+  '/entries/:hash/clips',
+  zValidator('query', UrlEntryClipsQuerySchema),
   async (c) => {
     const urlHash = c.req.param('hash');
     const { sortBy, limit, offset } = c.req.valid('query');
 
     try {
-      const bookmarks = await getBookmarksForUrl(c.env.DB, urlHash, {
+      const clips = await getClipsForUrl(c.env.DB, urlHash, {
         sortBy,
         limit,
         offset,
       });
 
-      return c.json(formatSuccess(bookmarks));
+      return c.json(formatSuccess(clips));
     } catch (error) {
-      console.error('Error fetching bookmarks for URL:', error);
-      return c.json(formatError('Failed to fetch bookmarks', 500), 500);
+      console.error('Error fetching clips for URL:', error);
+      return c.json(formatError('Failed to fetch clips', 500), 500);
     }
   }
 );

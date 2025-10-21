@@ -4,10 +4,9 @@
  * Tests for background metadata fetching and Open Graph parsing.
  */
 
-import { describe, it, expect, vi, beforeEach } from 'vitest';
+import type { Ai, D1Database } from '@cloudflare/workers-types';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { enrichMetadata } from './metadata-enrichment';
-import type { D1Database } from '@cloudflare/workers-types';
-import type { Ai } from '@cloudflare/workers-types';
 
 describe('enrichMetadata', () => {
   let mockDB: D1Database;
@@ -49,7 +48,7 @@ describe('enrichMetadata', () => {
   describe('Successful metadata enrichment', () => {
     it('should fetch URL content and extract Open Graph metadata', async () => {
       const job = {
-        bookmarkId: 'bookmark-123',
+        clipId: 'clip-123',
         url: 'https://example.com/article',
         urlHash: 'abc123def456',
       };
@@ -89,7 +88,7 @@ describe('enrichMetadata', () => {
       // Verify metadata was stored in database
       expect(mockPrepare).toHaveBeenCalled();
       expect(mockBind).toHaveBeenCalledWith(
-        job.bookmarkId,
+        job.clipId,
         job.urlHash,
         'Example Article',
         'Example Article - Full Title',
@@ -107,7 +106,7 @@ describe('enrichMetadata', () => {
 
     it('should handle URLs with minimal metadata', async () => {
       const job = {
-        bookmarkId: 'bookmark-456',
+        clipId: 'clip-456',
         url: 'https://minimal.com',
         urlHash: 'def456ghi789',
       };
@@ -131,7 +130,7 @@ describe('enrichMetadata', () => {
       await enrichMetadata(job, mockDB, mockAI);
 
       expect(mockBind).toHaveBeenCalledWith(
-        job.bookmarkId,
+        job.clipId,
         job.urlHash,
         'Minimal Page',
         null, // no og:title
@@ -148,7 +147,7 @@ describe('enrichMetadata', () => {
 
     it('should extract author and published date metadata', async () => {
       const job = {
-        bookmarkId: 'bookmark-article',
+        clipId: 'clip-article',
         url: 'https://blog.example.com/article',
         urlHash: 'article123',
       };
@@ -177,7 +176,7 @@ describe('enrichMetadata', () => {
 
       // Verify author and published_date are stored
       expect(mockBind).toHaveBeenCalledWith(
-        job.bookmarkId,
+        job.clipId,
         job.urlHash,
         'My Blog Post',
         'My Blog Post - Full Title',
@@ -196,7 +195,7 @@ describe('enrichMetadata', () => {
 
     it('should extract favicon with different formats', async () => {
       const job = {
-        bookmarkId: 'bookmark-favicon-test',
+        clipId: 'clip-favicon-test',
         url: 'https://example.com',
         urlHash: 'favicon123',
       };
@@ -221,9 +220,9 @@ describe('enrichMetadata', () => {
       await enrichMetadata(job, mockDB, mockAI);
 
       // Verify favicon is resolved to absolute URL
-      // Find the metadata storage call (INSERT INTO bookmark_metadata)
+      // Find the metadata storage call (INSERT INTO clip_metadata)
       const metadataStorageCallIndex = mockPrepare.mock.calls.findIndex(call =>
-        call[0].includes('INSERT INTO bookmark_metadata')
+        call[0].includes('INSERT INTO clip_metadata')
       );
       const bindArgs = mockBind.mock.calls[metadataStorageCallIndex];
       const faviconArg = bindArgs[7]; // favicon is 8th argument (index 7)
@@ -233,7 +232,7 @@ describe('enrichMetadata', () => {
 
     it('should enforce 10-second timeout on fetch', async () => {
       const job = {
-        bookmarkId: 'bookmark-789',
+        clipId: 'clip-789',
         url: 'https://slow.com',
         urlHash: 'ghi789jkl012',
       };
@@ -250,17 +249,17 @@ describe('enrichMetadata', () => {
 
       // Verify fetch_status was set to 'failed'
       const updateCall = mockPrepare.mock.calls.find((call) =>
-        call[0].includes('UPDATE bookmark_metadata')
+        call[0].includes('UPDATE clip_metadata')
       );
       expect(updateCall).toBeDefined();
-      expect(mockBind).toHaveBeenCalledWith(job.bookmarkId, 'failed', expect.any(String));
+      expect(mockBind).toHaveBeenCalledWith(job.clipId, 'failed', expect.any(String));
     });
   });
 
   describe('Error handling', () => {
     it('should mark fetch_status as failed on HTTP 404', async () => {
       const job = {
-        bookmarkId: 'bookmark-404',
+        clipId: 'clip-404',
         url: 'https://example.com/not-found',
         urlHash: 'xyz789',
       };
@@ -278,11 +277,11 @@ describe('enrichMetadata', () => {
 
       // Verify partial metadata was stored with failed status
       const updateCall = mockPrepare.mock.calls.find((call) =>
-        call[0].includes('UPDATE bookmark_metadata')
+        call[0].includes('UPDATE clip_metadata')
       );
       expect(updateCall).toBeDefined();
       expect(mockBind).toHaveBeenCalledWith(
-        job.bookmarkId,
+        job.clipId,
         'failed',
         expect.any(String)
       );
@@ -290,7 +289,7 @@ describe('enrichMetadata', () => {
 
     it('should mark fetch_status as failed on HTTP 500', async () => {
       const job = {
-        bookmarkId: 'bookmark-500',
+        clipId: 'clip-500',
         url: 'https://example.com/error',
         urlHash: 'err500',
       };
@@ -307,11 +306,11 @@ describe('enrichMetadata', () => {
       await enrichMetadata(job, mockDB, mockAI);
 
       const updateCall = mockPrepare.mock.calls.find((call) =>
-        call[0].includes('UPDATE bookmark_metadata')
+        call[0].includes('UPDATE clip_metadata')
       );
       expect(updateCall).toBeDefined();
       expect(mockBind).toHaveBeenCalledWith(
-        job.bookmarkId,
+        job.clipId,
         'failed',
         expect.any(String)
       );
@@ -319,7 +318,7 @@ describe('enrichMetadata', () => {
 
     it('should handle network errors gracefully', async () => {
       const job = {
-        bookmarkId: 'bookmark-network',
+        clipId: 'clip-network',
         url: 'https://example.com/network-error',
         urlHash: 'netErr',
       };
@@ -332,11 +331,11 @@ describe('enrichMetadata', () => {
 
       // Should not throw - errors are logged and marked as failed
       const updateCall = mockPrepare.mock.calls.find((call) =>
-        call[0].includes('UPDATE bookmark_metadata')
+        call[0].includes('UPDATE clip_metadata')
       );
       expect(updateCall).toBeDefined();
       expect(mockBind).toHaveBeenCalledWith(
-        job.bookmarkId,
+        job.clipId,
         'failed',
         expect.any(String)
       );
@@ -344,7 +343,7 @@ describe('enrichMetadata', () => {
 
     it('should handle database errors gracefully', async () => {
       const job = {
-        bookmarkId: 'bookmark-db-error',
+        clipId: 'clip-db-error',
         url: 'https://example.com/article',
         urlHash: 'dbErr',
       };
@@ -367,7 +366,7 @@ describe('enrichMetadata', () => {
   describe('Content size limits', () => {
     it('should truncate content exceeding 5MB limit', async () => {
       const job = {
-        bookmarkId: 'bookmark-large',
+        clipId: 'clip-large',
         url: 'https://example.com/large',
         urlHash: 'large123',
       };
@@ -413,7 +412,7 @@ describe('enrichMetadata', () => {
 
     it('should handle content under 5MB limit normally', async () => {
       const job = {
-        bookmarkId: 'bookmark-small',
+        clipId: 'clip-small',
         url: 'https://example.com/small',
         urlHash: 'small123',
       };
@@ -452,7 +451,7 @@ describe('enrichMetadata', () => {
   describe('URL protocol validation', () => {
     it('should only fetch HTTP/HTTPS URLs', async () => {
       const job = {
-        bookmarkId: 'bookmark-file',
+        clipId: 'clip-file',
         url: 'file:///etc/passwd',
         urlHash: 'file123',
       };
@@ -465,11 +464,11 @@ describe('enrichMetadata', () => {
       expect(global.fetch).not.toHaveBeenCalled();
 
       const updateCall = mockPrepare.mock.calls.find((call) =>
-        call[0].includes('UPDATE bookmark_metadata')
+        call[0].includes('UPDATE clip_metadata')
       );
       expect(updateCall).toBeDefined();
       expect(mockBind).toHaveBeenCalledWith(
-        job.bookmarkId,
+        job.clipId,
         'failed',
         expect.any(String)
       );
@@ -477,7 +476,7 @@ describe('enrichMetadata', () => {
 
     it('should reject ftp:// URLs', async () => {
       const job = {
-        bookmarkId: 'bookmark-ftp',
+        clipId: 'clip-ftp',
         url: 'ftp://example.com/file',
         urlHash: 'ftp123',
       };
@@ -488,7 +487,7 @@ describe('enrichMetadata', () => {
 
       expect(global.fetch).not.toHaveBeenCalled();
       expect(mockBind).toHaveBeenCalledWith(
-        job.bookmarkId,
+        job.clipId,
         'failed',
         expect.any(String)
       );

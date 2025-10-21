@@ -1,7 +1,7 @@
 /**
  * Collection API Routes
  *
- * Handles collection creation, retrieval, bookmark linking, and deletion.
+ * Handles collection creation, retrieval, clip linking, and deletion.
  */
 
 import { Hono } from 'hono';
@@ -24,10 +24,10 @@ const CreateCollectionSchema = z.object({
 });
 
 /**
- * Schema for adding a bookmark to a collection
+ * Schema for adding a clip to a collection
  */
-const AddBookmarkSchema = z.object({
-  bookmarkId: z.string().min(1),
+const AddClipSchema = z.object({
+  clipId: z.string().min(1),
   note: z.string().max(500).optional(),
   position: z.number().int().min(0).optional(),
 });
@@ -102,7 +102,7 @@ collectionRoutes.post(
 /**
  * GET /api/collections/:user/:slug
  *
- * Retrieves a collection by user address and slug with bookmark count.
+ * Retrieves a collection by user address and slug with clip count.
  */
 collectionRoutes.get('/:user/:slug', async (c) => {
   const userAddress = c.req.param('user');
@@ -120,19 +120,19 @@ collectionRoutes.get('/:user/:slug', async (c) => {
       return c.json(formatError('Collection not found', 404), 404);
     }
 
-    // Get bookmark count
+    // Get clip count
     const countResult = await c.env.DB.prepare(
-      'SELECT COUNT(*) as count FROM collection_bookmarks WHERE collection_id = ?'
+      'SELECT COUNT(*) as count FROM collection_clips WHERE collection_id = ?'
     )
       .bind(collection.id)
       .first<{ count: number }>();
 
-    const bookmarkCount = countResult?.count || 0;
+    const clipCount = countResult?.count || 0;
 
     return c.json(
       formatSuccess({
         ...collection,
-        bookmarkCount,
+        clipCount,
       })
     );
   } catch (error) {
@@ -142,30 +142,30 @@ collectionRoutes.get('/:user/:slug', async (c) => {
 });
 
 /**
- * POST /api/collections/:id/bookmarks
+ * POST /api/collections/:id/clips
  *
- * Adds a bookmark to a collection with optional note and position.
+ * Adds a clip to a collection with optional note and position.
  */
 collectionRoutes.post(
-  '/:id/bookmarks',
+  '/:id/clips',
   authMiddleware,
   requireOwnership('collections', (c) => c.req.param('id')),
-  zValidator('json', AddBookmarkSchema),
+  zValidator('json', AddClipSchema),
   async (c) => {
     const collectionId = c.req.param('id');
-    const { bookmarkId, note, position } = c.req.valid('json');
+    const { clipId, note, position } = c.req.valid('json');
 
     try {
 
-      // Add bookmark to collection
+      // Add clip to collection
       const now = new Date().toISOString();
 
       await c.env.DB.prepare(
-        `INSERT INTO collection_bookmarks (
-          collection_id, bookmark_id, note, position, added_at
+        `INSERT INTO collection_clips (
+          collection_id, clip_id, note, position, added_at
         ) VALUES (?, ?, ?, ?, ?)`
       )
-        .bind(collectionId, bookmarkId, note || null, position || null, now)
+        .bind(collectionId, clipId, note || null, position || null, now)
         .run();
 
       // Update collection's updated_at timestamp
@@ -175,11 +175,11 @@ collectionRoutes.post(
         .bind(now, collectionId)
         .run();
 
-      return c.json(formatSuccess({ message: 'Bookmark added to collection' }), 201);
+      return c.json(formatSuccess({ message: 'Clip added to collection' }), 201);
     } catch (error) {
-      console.error('Error adding bookmark to collection:', error);
+      console.error('Error adding clip to collection:', error);
       return c.json(
-        formatError('Failed to add bookmark to collection', 500),
+        formatError('Failed to add clip to collection', 500),
         500
       );
     }
@@ -189,7 +189,7 @@ collectionRoutes.post(
 /**
  * DELETE /api/collections/:id
  *
- * Deletes a collection. CASCADE DELETE handles collection_bookmarks entries.
+ * Deletes a collection. CASCADE DELETE handles collection_clips entries.
  */
 collectionRoutes.delete(
   '/:id',
@@ -200,7 +200,7 @@ collectionRoutes.delete(
 
     try {
 
-    // Delete collection (CASCADE will delete collection_bookmarks)
+    // Delete collection (CASCADE will delete collection_clips)
     await c.env.DB.prepare('DELETE FROM collections WHERE id = ?')
       .bind(collectionId)
       .run();

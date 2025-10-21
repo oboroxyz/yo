@@ -144,12 +144,12 @@ Expected tables:
 - `users`
 - `ens_history`
 - `url_entries`
-- `bookmarks`
-- `bookmark_metadata`
+- `clips`
+- `clip_metadata`
 - `tags`
-- `bookmark_tags`
+- `clip_tags`
 - `collections`
-- `collection_bookmarks`
+- `collection_clips`
 - `collection_collaborators`
 
 ## KV Namespace Setup
@@ -434,7 +434,7 @@ wrangler tail --format json | grep '"level":"error"'
 
 #### 1. Database Migration Errors
 
-**Error**: `D1_ERROR: no such table: bookmarks`
+**Error**: `D1_ERROR: no such table: clips`
 
 **Solution**: Run migrations:
 ```bash

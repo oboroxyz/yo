@@ -1,15 +1,15 @@
-import { describe, it, expect, beforeEach, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import type { CloudflareBindings } from '../types/env';
 import {
   createUserProfile,
   getUserProfile,
-  updateUserProfile,
   recordENSHistory,
+  updateUserProfile,
 } from './user-profile';
-import type { CloudflareBindings } from '../types/env';
 
 describe('User Profile Service', () => {
   let mockDB: D1Database;
-  let mockEnv: CloudflareBindings;
+  let _mockEnv: CloudflareBindings;
 
   beforeEach(() => {
     mockDB = {
@@ -19,7 +19,7 @@ describe('User Profile Service', () => {
       exec: vi.fn(),
     } as unknown as D1Database;
 
-    mockEnv = {
+    _mockEnv = {
       DB: mockDB,
       KV: {} as KVNamespace,
       AI: {} as Ai,

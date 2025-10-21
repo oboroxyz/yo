@@ -1,10 +1,10 @@
-import { describe, it, expect, beforeEach, vi } from 'vitest';
-import { createBookmark, getBookmarkByAttestationId, getUserBookmarks, getBookmarksForUrl } from './bookmark';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { CloudflareBindings } from '../types/env';
+import { createClip, getClipByAttestationId, getClipsForUrl, getUserClips } from './clip';
 
-describe('Bookmark Service', () => {
+describe('Clip Service', () => {
   let mockDB: D1Database;
-  let mockEnv: CloudflareBindings;
+  let _mockEnv: CloudflareBindings;
 
   beforeEach(() => {
     // Mock D1 database
@@ -15,7 +15,7 @@ describe('Bookmark Service', () => {
       exec: vi.fn(),
     } as unknown as D1Database;
 
-    mockEnv = {
+    _mockEnv = {
       DB: mockDB,
       KV: {} as KVNamespace,
       AI: {} as Ai,
@@ -24,8 +24,8 @@ describe('Bookmark Service', () => {
     };
   });
 
-  describe('createBookmark', () => {
-    it('should create bookmark with normalized URL and hash', async () => {
+  describe('createClip', () => {
+    it('should create clip with normalized URL and hash', async () => {
       const input = {
         attestationId: 'attestation-123',
         userAddress: '0x1234567890123456789012345678901234567890',
@@ -39,13 +39,13 @@ describe('Bookmark Service', () => {
         first: vi.fn().mockResolvedValue(null),
       };
 
-      // Mock bookmark insertion
-      const bookmarkStmt = {
+      // Mock clip insertion
+      const clipStmt = {
         bind: vi.fn().mockReturnThis(),
         run: vi.fn().mockResolvedValue({ success: true }),
       };
 
-      // Mock bookmark_metadata insertion
+      // Mock clip_metadata insertion
       const metadataStmt = {
         bind: vi.fn().mockReturnThis(),
         run: vi.fn().mockResolvedValue({ success: true }),
@@ -59,11 +59,11 @@ describe('Bookmark Service', () => {
 
       (mockDB.prepare)
         .mockReturnValueOnce(urlEntryStmt)
-        .mockReturnValueOnce(bookmarkStmt)
+        .mockReturnValueOnce(clipStmt)
         .mockReturnValueOnce(metadataStmt)
         .mockReturnValueOnce(urlEntryInsertStmt);
 
-      const result = await createBookmark(mockDB, input);
+      const result = await createClip(mockDB, input);
 
       expect(result.id).toBeDefined();
       expect(result.attestation_id).toBe(input.attestationId);
@@ -92,32 +92,32 @@ describe('Bookmark Service', () => {
         first: vi.fn().mockResolvedValue({ id: 'url-entry-1' }),
       };
 
-      // Mock bookmark insertion that fails (duplicate attestation_id)
-      const bookmarkStmt = {
+      // Mock clip insertion that fails (duplicate attestation_id)
+      const clipStmt = {
         bind: vi.fn().mockReturnThis(),
-        run: vi.fn().mockRejectedValue(new Error('UNIQUE constraint failed: bookmarks.attestation_id')),
+        run: vi.fn().mockRejectedValue(new Error('UNIQUE constraint failed: clips.attestation_id')),
       };
 
       (mockDB.prepare)
         .mockReturnValueOnce(urlEntryStmt)
-        .mockReturnValueOnce(bookmarkStmt);
+        .mockReturnValueOnce(clipStmt);
 
-      await expect(createBookmark(mockDB, input)).rejects.toThrow('Bookmark with this attestation ID already exists');
+      await expect(createClip(mockDB, input)).rejects.toThrow('Clip with this attestation ID already exists');
     });
 
-    it('should increment existing URL entry bookmark count', async () => {
+    it('should increment existing URL entry clip count', async () => {
       const input = {
         attestationId: 'attestation-new',
         userAddress: '0x1234567890123456789012345678901234567890',
         url: 'https://example.com',
-        comment: 'Second bookmark for this URL',
+        comment: 'Second clip for this URL',
       };
 
       const existingUrlEntry = {
         id: 'url-entry-1',
         url_hash: 'abcdef1234567890',
-        total_bookmarks: 1,
-        first_bookmarked_at: '2025-01-01T00:00:00.000Z',
+        total_clips: 1,
+        first_clipped_at: '2025-01-01T00:00:00.000Z',
       };
 
       // Mock URL entry lookup (exists)
@@ -126,13 +126,13 @@ describe('Bookmark Service', () => {
         first: vi.fn().mockResolvedValue(existingUrlEntry),
       };
 
-      // Mock bookmark insertion
-      const bookmarkStmt = {
+      // Mock clip insertion
+      const clipStmt = {
         bind: vi.fn().mockReturnThis(),
         run: vi.fn().mockResolvedValue({ success: true }),
       };
 
-      // Mock bookmark_metadata insertion
+      // Mock clip_metadata insertion
       const metadataStmt = {
         bind: vi.fn().mockReturnThis(),
         run: vi.fn().mockResolvedValue({ success: true }),
@@ -146,16 +146,16 @@ describe('Bookmark Service', () => {
 
       (mockDB.prepare)
         .mockReturnValueOnce(urlEntryStmt)
-        .mockReturnValueOnce(bookmarkStmt)
+        .mockReturnValueOnce(clipStmt)
         .mockReturnValueOnce(metadataStmt)
         .mockReturnValueOnce(urlEntryUpdateStmt);
 
-      const result = await createBookmark(mockDB, input);
+      const result = await createClip(mockDB, input);
 
       expect(result).toBeDefined();
       expect(result.url_hash).toMatch(/^[0-9a-f]{16}$/); // Hash is generated from input URL
 
-      // Verify UPDATE was called to increment total_bookmarks
+      // Verify UPDATE was called to increment total_clips
       // Note: We need to verify the urlEntryStmt was called with the hash to look up the existing entry
       expect(urlEntryStmt.bind).toHaveBeenCalled();
     });
@@ -168,7 +168,7 @@ describe('Bookmark Service', () => {
         comment: 'Test',
       };
 
-      await expect(createBookmark(mockDB, input)).rejects.toThrow('Invalid Ethereum address format');
+      await expect(createClip(mockDB, input)).rejects.toThrow('Invalid Ethereum address format');
     });
 
     it('should validate URL format', async () => {
@@ -179,7 +179,7 @@ describe('Bookmark Service', () => {
         comment: 'Test',
       };
 
-      await expect(createBookmark(mockDB, input)).rejects.toThrow('Invalid URL');
+      await expect(createClip(mockDB, input)).rejects.toThrow('Invalid URL');
     });
 
     it('should handle transaction rollback on failure', async () => {
@@ -196,8 +196,8 @@ describe('Bookmark Service', () => {
         first: vi.fn().mockResolvedValue(null),
       };
 
-      // Mock bookmark insertion (succeeds)
-      const bookmarkStmt = {
+      // Mock clip insertion (succeeds)
+      const clipStmt = {
         bind: vi.fn().mockReturnThis(),
         run: vi.fn().mockResolvedValue({ success: true }),
       };
@@ -210,18 +210,18 @@ describe('Bookmark Service', () => {
 
       (mockDB.prepare)
         .mockReturnValueOnce(urlEntryStmt)
-        .mockReturnValueOnce(bookmarkStmt)
+        .mockReturnValueOnce(clipStmt)
         .mockReturnValueOnce(urlEntryInsertStmt);
 
-      await expect(createBookmark(mockDB, input)).rejects.toThrow('Database error');
+      await expect(createClip(mockDB, input)).rejects.toThrow('Database error');
     });
   });
 
-  describe('getBookmarkByAttestationId', () => {
-    it('should return bookmark by attestation ID', async () => {
+  describe('getClipByAttestationId', () => {
+    it('should return clip by attestation ID', async () => {
       const attestationId = 'attestation-123';
-      const mockBookmark = {
-        id: 'bookmark-1',
+      const mockClip = {
+        id: 'clip-1',
         attestation_id: attestationId,
         user_address: '0x1234567890123456789012345678901234567890',
         url: 'https://example.com',
@@ -234,14 +234,14 @@ describe('Bookmark Service', () => {
 
       const stmt = {
         bind: vi.fn().mockReturnThis(),
-        first: vi.fn().mockResolvedValue(mockBookmark),
+        first: vi.fn().mockResolvedValue(mockClip),
       };
 
       (mockDB.prepare).mockReturnValue(stmt);
 
-      const result = await getBookmarkByAttestationId(mockDB, attestationId);
+      const result = await getClipByAttestationId(mockDB, attestationId);
 
-      expect(result).toEqual(mockBookmark);
+      expect(result).toEqual(mockClip);
       expect(stmt.bind).toHaveBeenCalledWith(attestationId);
     });
 
@@ -253,18 +253,18 @@ describe('Bookmark Service', () => {
 
       (mockDB.prepare).mockReturnValue(stmt);
 
-      const result = await getBookmarkByAttestationId(mockDB, 'non-existent');
+      const result = await getClipByAttestationId(mockDB, 'non-existent');
 
       expect(result).toBeNull();
     });
   });
 
-  describe('getUserBookmarks', () => {
-    it('should return user bookmarks with pagination', async () => {
+  describe('getUserClips', () => {
+    it('should return user clips with pagination', async () => {
       const userAddress = '0x1234567890123456789012345678901234567890';
-      const mockBookmarks = [
+      const mockClips = [
         {
-          id: 'bookmark-1',
+          id: 'clip-1',
           attestation_id: 'attestation-1',
           user_address: userAddress,
           url: 'https://example.com/1',
@@ -274,7 +274,7 @@ describe('Bookmark Service', () => {
           created_at: '2025-01-02T00:00:00.000Z',
         },
         {
-          id: 'bookmark-2',
+          id: 'clip-2',
           attestation_id: 'attestation-2',
           user_address: userAddress,
           url: 'https://example.com/2',
@@ -287,14 +287,14 @@ describe('Bookmark Service', () => {
 
       const stmt = {
         bind: vi.fn().mockReturnThis(),
-        all: vi.fn().mockResolvedValue({ results: mockBookmarks }),
+        all: vi.fn().mockResolvedValue({ results: mockClips }),
       };
 
       (mockDB.prepare).mockReturnValue(stmt);
 
-      const result = await getUserBookmarks(mockDB, userAddress, { limit: 20, offset: 0 });
+      const result = await getUserClips(mockDB, userAddress, { limit: 20, offset: 0 });
 
-      expect(result).toEqual(mockBookmarks);
+      expect(result).toEqual(mockClips);
       expect(stmt.bind).toHaveBeenCalledWith(userAddress, 20, 0);
     });
 
@@ -308,18 +308,18 @@ describe('Bookmark Service', () => {
 
       (mockDB.prepare).mockReturnValue(stmt);
 
-      await getUserBookmarks(mockDB, userAddress, { limit: 50, offset: 100 });
+      await getUserClips(mockDB, userAddress, { limit: 50, offset: 100 });
 
       expect(stmt.bind).toHaveBeenCalledWith(userAddress, 50, 100);
     });
   });
 
-  describe('getBookmarksForUrl', () => {
-    it('should return bookmarks for a URL hash sorted by newest', async () => {
+  describe('getClipsForUrl', () => {
+    it('should return clips for a URL hash sorted by newest', async () => {
       const urlHash = 'abcdef1234567890';
-      const mockBookmarks = [
+      const mockClips = [
         {
-          id: 'bookmark-1',
+          id: 'clip-1',
           attestation_id: 'attestation-1',
           user_address: '0x1111111111111111111111111111111111111111',
           url_hash: urlHash,
@@ -327,7 +327,7 @@ describe('Bookmark Service', () => {
           created_at: '2025-01-02T00:00:00.000Z',
         },
         {
-          id: 'bookmark-2',
+          id: 'clip-2',
           attestation_id: 'attestation-2',
           user_address: '0x2222222222222222222222222222222222222222',
           url_hash: urlHash,
@@ -338,18 +338,18 @@ describe('Bookmark Service', () => {
 
       const stmt = {
         bind: vi.fn().mockReturnThis(),
-        all: vi.fn().mockResolvedValue({ results: mockBookmarks }),
+        all: vi.fn().mockResolvedValue({ results: mockClips }),
       };
 
       (mockDB.prepare).mockReturnValue(stmt);
 
-      const result = await getBookmarksForUrl(mockDB, urlHash, {
+      const result = await getClipsForUrl(mockDB, urlHash, {
         limit: 20,
         offset: 0,
         sortBy: 'newest'
       });
 
-      expect(result).toEqual(mockBookmarks);
+      expect(result).toEqual(mockClips);
       expect(stmt.bind).toHaveBeenCalledWith(urlHash, 20, 0);
     });
 
@@ -363,7 +363,7 @@ describe('Bookmark Service', () => {
 
       (mockDB.prepare).mockReturnValue(stmt);
 
-      await getBookmarksForUrl(mockDB, urlHash, {
+      await getClipsForUrl(mockDB, urlHash, {
         limit: 20,
         offset: 0,
         sortBy: 'oldest',
@@ -382,7 +382,7 @@ describe('Bookmark Service', () => {
 
       (mockDB.prepare).mockReturnValue(stmt);
 
-      const result = await getBookmarksForUrl(mockDB, 'non-existent-hash', {
+      const result = await getClipsForUrl(mockDB, 'non-existent-hash', {
         limit: 20,
         offset: 0,
         sortBy: 'newest',

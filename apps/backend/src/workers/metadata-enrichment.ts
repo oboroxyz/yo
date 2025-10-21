@@ -5,15 +5,14 @@
  * Uses ExecutionContext.waitUntil() for non-blocking execution.
  */
 
-import type { D1Database } from '@cloudflare/workers-types';
-import type { Ai } from '@cloudflare/workers-types';
+import type { Ai, D1Database } from '@cloudflare/workers-types';
 import { processTags } from './tag-processing';
 
 /**
  * Metadata enrichment job parameters
  */
 export interface MetadataEnrichmentJob {
-  bookmarkId: string;
+  clipId: string;
   url: string;
   urlHash: string;
 }
@@ -128,7 +127,7 @@ async function fetchUrlContent(url: string, timeoutMs = 10000, maxSizeBytes = 5 
     const response = await fetch(url, {
       signal: controller.signal,
       headers: {
-        'User-Agent': 'yo-bookmark-bot/1.0',
+        'User-Agent': 'yo-clip-bot/1.0',
       },
     });
 
@@ -173,7 +172,7 @@ async function fetchUrlContent(url: string, timeoutMs = 10000, maxSizeBytes = 5 
  */
 async function storeMetadata(
   db: D1Database,
-  bookmarkId: string,
+  clipId: string,
   urlHash: string,
   metadata: ParsedMetadata,
   fetchStatus: 'completed' | 'failed'
@@ -183,12 +182,12 @@ async function storeMetadata(
   await db
     .prepare(
       `
-      INSERT INTO bookmark_metadata (
-        bookmark_id, url_hash, title, og_title, description, og_description,
+      INSERT INTO clip_metadata (
+        clip_id, url_hash, title, og_title, description, og_description,
         og_image, favicon, author, published_date, fetch_status, last_fetched_at
       )
       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-      ON CONFLICT (bookmark_id) DO UPDATE SET
+      ON CONFLICT (clip_id) DO UPDATE SET
         title = excluded.title,
         og_title = excluded.og_title,
         description = excluded.description,
@@ -202,7 +201,7 @@ async function storeMetadata(
     `
     )
     .bind(
-      bookmarkId,
+      clipId,
       urlHash,
       metadata.title,
       metadata.ogTitle,
@@ -223,7 +222,7 @@ async function storeMetadata(
  */
 async function updateFetchStatus(
   db: D1Database,
-  bookmarkId: string,
+  clipId: string,
   fetchStatus: 'failed'
 ): Promise<void> {
   const timestamp = new Date().toISOString();
@@ -231,12 +230,12 @@ async function updateFetchStatus(
   await db
     .prepare(
       `
-      UPDATE bookmark_metadata
+      UPDATE clip_metadata
       SET fetch_status = ?, last_fetched_at = ?
-      WHERE bookmark_id = ?
+      WHERE clip_id = ?
     `
     )
-    .bind(bookmarkId, fetchStatus, timestamp)
+    .bind(clipId, fetchStatus, timestamp)
     .run();
 }
 
@@ -252,12 +251,12 @@ export async function enrichMetadata(
   ai: Ai
 ): Promise<void> {
   try {
-    console.log(`[MetadataEnrichment] Starting for bookmark ${job.bookmarkId}`);
+    console.log(`[MetadataEnrichment] Starting for clip ${job.clipId}`);
 
     // Validate URL protocol before fetching
     if (!isValidProtocol(job.url)) {
       console.error(`[MetadataEnrichment] Invalid protocol: ${job.url}`);
-      await updateFetchStatus(db, job.bookmarkId, 'failed');
+      await updateFetchStatus(db, job.clipId, 'failed');
       return;
     }
 
@@ -268,14 +267,14 @@ export async function enrichMetadata(
     const metadata = parseMetadata(html, job.url);
 
     // Store metadata in database
-    await storeMetadata(db, job.bookmarkId, job.urlHash, metadata, 'completed');
+    await storeMetadata(db, job.clipId, job.urlHash, metadata, 'completed');
 
-    console.log(`[MetadataEnrichment] Completed for bookmark ${job.bookmarkId}`);
+    console.log(`[MetadataEnrichment] Completed for clip ${job.clipId}`);
 
     // Process tags inline (task 12)
     await processTags(
       {
-        bookmarkId: job.bookmarkId,
+        clipId: job.clipId,
         title: metadata.ogTitle || metadata.title,
         description: metadata.ogDescription || metadata.description,
         keywords: [], // Will be extracted from title/description
@@ -286,13 +285,13 @@ export async function enrichMetadata(
     );
   } catch (error) {
     console.error(
-      `[MetadataEnrichment] Failed for bookmark ${job.bookmarkId}:`,
+      `[MetadataEnrichment] Failed for clip ${job.clipId}:`,
       error
     );
 
     // Mark as failed in database
     try {
-      await updateFetchStatus(db, job.bookmarkId, 'failed');
+      await updateFetchStatus(db, job.clipId, 'failed');
     } catch (dbError) {
       console.error('[MetadataEnrichment] Failed to update fetch status:', dbError);
       // Re-throw database errors (should not be silently swallowed)

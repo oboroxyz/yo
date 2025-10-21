@@ -12,7 +12,7 @@ This document provides comprehensive documentation for all API endpoints, reques
 - [Endpoints](#endpoints)
   - [Health Check](#health-check)
   - [Webhook](#webhook)
-  - [Bookmarks](#bookmarks)
+  - [Clips](#clips)
   - [Collections](#collections)
 - [Examples](#examples)
 
@@ -192,7 +192,7 @@ Get basic API information.
 
 #### POST /webhook/eas
 
-Receive EAS (Ethereum Attestation Service) webhook events to create bookmarks.
+Receive EAS (Ethereum Attestation Service) webhook events to create clips.
 
 **Authentication**: Not required (webhook endpoint)
 
@@ -228,7 +228,7 @@ Receive EAS (Ethereum Attestation Service) webhook events to create bookmarks.
 ```json
 {
   "data": {
-    "bookmarkId": "cm4abc123def",
+    "clipId": "cm4abc123def",
     "urlHash": "abc123def456"
   }
 }
@@ -254,7 +254,7 @@ Receive EAS (Ethereum Attestation Service) webhook events to create bookmarks.
 ```json
 {
   "error": {
-    "message": "Bookmark with this attestation ID already exists",
+    "message": "Clip with this attestation ID already exists",
     "code": 409
   }
 }
@@ -262,11 +262,11 @@ Receive EAS (Ethereum Attestation Service) webhook events to create bookmarks.
 
 ---
 
-### Bookmarks
+### Clips
 
-#### GET /api/bookmarks
+#### GET /api/clips
 
-List bookmarks for a specific user.
+List clips for a specific user.
 
 **Authentication**: Required
 
@@ -281,7 +281,7 @@ List bookmarks for a specific user.
 **Example Request**:
 
 ```http
-GET /api/bookmarks?user=0x1234567890123456789012345678901234567890&limit=10&offset=0
+GET /api/clips?user=0x1234567890123456789012345678901234567890&limit=10&offset=0
 Authorization: Bearer <your-jwt-token>
 ```
 
@@ -364,9 +364,9 @@ GET /api/entries/abc123def456
   "data": {
     "urlHash": "abc123def456",
     "normalizedUrl": "https://example.com/article",
-    "bookmarkCount": 15,
-    "firstBookmarkedAt": "2025-01-15T10:00:00.000Z",
-    "lastBookmarkedAt": "2025-01-20T14:30:00.000Z",
+    "clipCount": 15,
+    "firstClippedAt": "2025-01-15T10:00:00.000Z",
+    "lastClippedAt": "2025-01-20T14:30:00.000Z",
     "metadata": {
       "title": "Example Article",
       "ogTitle": "Example Article - Full Title",
@@ -389,9 +389,9 @@ GET /api/entries/abc123def456
 
 ---
 
-#### GET /api/entries/:hash/bookmarks
+#### GET /api/entries/:hash/clips
 
-Get all bookmarks for a specific URL hash.
+Get all clips for a specific URL hash.
 
 **Authentication**: Not required (public endpoint)
 
@@ -412,7 +412,7 @@ Get all bookmarks for a specific URL hash.
 **Example Request**:
 
 ```http
-GET /api/entries/abc123def456/bookmarks?sort=newest&limit=20
+GET /api/entries/abc123def456/clips?sort=newest&limit=20
 ```
 
 **Response**: `200 OK`
@@ -446,7 +446,7 @@ GET /api/entries/abc123def456/bookmarks?sort=newest&limit=20
 
 #### POST /api/collections
 
-Create a new bookmark collection.
+Create a new clip collection.
 
 **Authentication**: Required
 
@@ -526,12 +526,12 @@ GET /api/collections/0x1234567890123456789012345678901234567890/favorite-article
     "description": "A curated list of my favorite blockchain articles",
     "ownerAddress": "0x1234567890123456789012345678901234567890",
     "isPublic": true,
-    "bookmarkCount": 42,
+    "clipCount": 42,
     "createdAt": "2025-01-20T10:00:00.000Z",
     "updatedAt": "2025-01-20T14:30:00.000Z",
-    "bookmarks": [
+    "clips": [
       {
-        "bookmarkId": "cm4abc123def",
+        "clipId": "cm4abc123def",
         "position": 1,
         "note": "Must read for understanding Ethereum",
         "url": "https://example.com/article",
@@ -569,9 +569,9 @@ GET /api/collections/0x1234567890123456789012345678901234567890/favorite-article
 
 ---
 
-#### POST /api/collections/:id/bookmarks
+#### POST /api/collections/:id/clips
 
-Add a bookmark to a collection.
+Add a clip to a collection.
 
 **Authentication**: Required (must be collection owner or collaborator)
 
@@ -585,14 +585,14 @@ Add a bookmark to a collection.
 
 ```json
 {
-  "bookmarkId": "cm4abc123def",
+  "clipId": "cm4abc123def",
   "position": 1,
   "note": "Must read for understanding Ethereum"
 }
 ```
 
 **Field Validation**:
-- `bookmarkId`: Required, valid bookmark ID
+- `clipId`: Required, valid clip ID
 - `position`: Optional, integer (auto-incremented if not provided)
 - `note`: Optional, max 500 characters
 
@@ -602,7 +602,7 @@ Add a bookmark to a collection.
 {
   "data": {
     "collectionId": "cm4xyz789abc",
-    "bookmarkId": "cm4abc123def",
+    "clipId": "cm4abc123def",
     "position": 1,
     "note": "Must read for understanding Ethereum",
     "addedAt": "2025-01-20T10:00:00.000Z"
@@ -667,7 +667,7 @@ Authorization: Bearer <your-jwt-token>
 
 ## Examples
 
-### Example 1: Create a Bookmark via Webhook
+### Example 1: Create a Clip via Webhook
 
 ```bash
 curl -X POST https://yo-backend.your-account.workers.dev/webhook/eas \
@@ -685,10 +685,10 @@ curl -X POST https://yo-backend.your-account.workers.dev/webhook/eas \
   }'
 ```
 
-### Example 2: List User Bookmarks
+### Example 2: List User Clips
 
 ```bash
-curl -X GET "https://yo-backend.your-account.workers.dev/api/bookmarks?user=0x1234567890123456789012345678901234567890&limit=10" \
+curl -X GET "https://yo-backend.your-account.workers.dev/api/clips?user=0x1234567890123456789012345678901234567890&limit=10" \
   -H "Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9..."
 ```
 
@@ -712,14 +712,14 @@ curl -X POST https://yo-backend.your-account.workers.dev/api/collections \
   }'
 ```
 
-### Example 5: Add Bookmark to Collection
+### Example 5: Add Clip to Collection
 
 ```bash
-curl -X POST https://yo-backend.your-account.workers.dev/api/collections/cm4xyz789abc/bookmarks \
+curl -X POST https://yo-backend.your-account.workers.dev/api/collections/cm4xyz789abc/clips \
   -H "Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9..." \
   -H "Content-Type: application/json" \
   -d '{
-    "bookmarkId": "cm4abc123def",
+    "clipId": "cm4abc123def",
     "position": 1,
     "note": "Must read for understanding Ethereum"
   }'

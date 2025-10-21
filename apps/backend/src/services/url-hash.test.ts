@@ -1,5 +1,5 @@
-import { describe, it, expect } from 'vitest';
-import { generateUrlHash, areUrlsEquivalent } from './url-hash';
+import { describe, expect, it } from 'vitest';
+import { areUrlsEquivalent, generateUrlHash } from './url-hash';
 
 describe('URL Hash Service', () => {
   describe('generateUrlHash', () => {

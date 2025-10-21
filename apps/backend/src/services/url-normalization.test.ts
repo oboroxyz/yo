@@ -1,11 +1,11 @@
-import { describe, it, expect } from 'vitest';
+import { describe, expect, it } from 'vitest';
 import {
+  applyDomainRules,
+  isValidUrl,
+  normalizeTrailingSlash,
   normalizeUrl,
   removeTrackingParams,
   sortQueryParams,
-  normalizeTrailingSlash,
-  applyDomainRules,
-  isValidUrl,
 } from './url-normalization';
 
 describe('URL Normalization Service', () => {

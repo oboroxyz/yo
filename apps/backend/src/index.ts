@@ -5,7 +5,7 @@ import { logger } from './middleware/logger';
 import { rateLimitMiddleware } from './middleware/rate-limit';
 import { healthRoutes } from './routes/health';
 import { webhookRoutes } from './routes/webhook';
-import { bookmarkRoutes } from './routes/bookmarks';
+import { clipRoutes } from './routes/clips';
 import { collectionRoutes } from './routes/collections';
 import type { CloudflareBindings } from './types/env';
 
@@ -48,9 +48,9 @@ app.route('/health', healthRoutes);
 app.route('/webhook', webhookRoutes);
 
 /**
- * Bookmark API routes
+ * Clip API routes
  */
-app.route('/api/bookmarks', bookmarkRoutes);
+app.route('/api/clips', clipRoutes);
 
 /**
  * Collection API routes

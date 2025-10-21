@@ -2,10 +2,10 @@ openapi: 3.0.3
 info:
   title: yo! Backend API
   description: |
-    Backend API for the yo! bookmark management system.
+    Backend API for the yo! clip management system.
 
-    This API allows users to create bookmarks via EAS attestations, manage collections,
-    and retrieve bookmark metadata. It includes ENS resolution, metadata enrichment,
+    This API allows users to create clips via EAS attestations, manage collections,
+    and retrieve clip metadata. It includes ENS resolution, metadata enrichment,
     and AI-powered tag suggestions.
 
     ## Authentication
@@ -43,8 +43,8 @@ tags:
     description: Health check and service info endpoints
   - name: Webhooks
     description: EAS webhook integration endpoints
-  - name: Bookmarks
-    description: Bookmark management and retrieval
+  - name: Clips
+    description: Clip management and retrieval
   - name: Collections
     description: Collection management endpoints
 
@@ -112,12 +112,12 @@ paths:
     post:
       summary: Receive EAS attestation webhook
       description: |
-        Endpoint called by EAS webhook service to create bookmarks from attestations.
+        Endpoint called by EAS webhook service to create clips from attestations.
 
-        Creates a bookmark record, triggers background metadata enrichment, and
+        Creates a clip record, triggers background metadata enrichment, and
         auto-creates user profile if needed.
       tags: [Webhooks]
-      operationId: createBookmarkFromAttestation
+      operationId: createClipFromAttestation
       requestBody:
         required: true
         content:
@@ -126,11 +126,11 @@ paths:
               $ref: '#/components/schemas/EASWebhookPayload'
       responses:
         '201':
-          description: Bookmark created successfully
+          description: Clip created successfully
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/BookmarkCreatedResponse'
+                $ref: '#/components/schemas/ClipCreatedResponse'
         '400':
           $ref: '#/components/responses/BadRequest'
         '409':
@@ -138,12 +138,12 @@ paths:
         '500':
           $ref: '#/components/responses/InternalServerError'
 
-  /api/bookmarks:
+  /api/clips:
     get:
-      summary: List user bookmarks
-      description: Get a paginated list of bookmarks for a specific user
-      tags: [Bookmarks]
-      operationId: listBookmarks
+      summary: List user clips
+      description: Get a paginated list of clips for a specific user
+      tags: [Clips]
+      operationId: listClips
       security:
         - BearerAuth: []
         - DevAddressHeader: []
@@ -160,7 +160,7 @@ paths:
         - $ref: '#/components/parameters/Offset'
       responses:
         '200':
-          description: Bookmarks retrieved successfully
+          description: Clips retrieved successfully
           content:
             application/json:
               schema:
@@ -171,7 +171,7 @@ paths:
                       data:
                         type: array
                         items:
-                          $ref: '#/components/schemas/BookmarkWithMetadata'
+                          $ref: '#/components/schemas/ClipWithMetadata'
         '401':
           $ref: '#/components/responses/Unauthorized'
         '429':
@@ -181,7 +181,7 @@ paths:
     get:
       summary: Get URL entry metadata
       description: Get metadata for a URL by its hash (public endpoint)
-      tags: [Bookmarks]
+      tags: [Clips]
       operationId: getUrlEntry
       parameters:
         - name: hash
@@ -205,12 +205,12 @@ paths:
         '404':
           $ref: '#/components/responses/NotFound'
 
-  /api/entries/{hash}/bookmarks:
+  /api/entries/{hash}/clips:
     get:
-      summary: Get bookmarks for a URL
-      description: Get all bookmarks for a specific URL hash (public endpoint)
-      tags: [Bookmarks]
-      operationId: getUrlBookmarks
+      summary: Get clips for a URL
+      description: Get all clips for a specific URL hash (public endpoint)
+      tags: [Clips]
+      operationId: getUrlClips
       parameters:
         - name: hash
           in: path
@@ -222,7 +222,7 @@ paths:
             example: "abc123def456"
         - name: sort
           in: query
-          description: Sort order for bookmarks
+          description: Sort order for clips
           schema:
             type: string
             enum: [newest, oldest, reputation]
@@ -231,7 +231,7 @@ paths:
         - $ref: '#/components/parameters/Offset'
       responses:
         '200':
-          description: Bookmarks retrieved successfully
+          description: Clips retrieved successfully
           content:
             application/json:
               schema:
@@ -242,14 +242,14 @@ paths:
                       data:
                         type: array
                         items:
-                          $ref: '#/components/schemas/BookmarkWithUser'
+                          $ref: '#/components/schemas/ClipWithUser'
         '404':
           $ref: '#/components/responses/NotFound'
 
   /api/collections:
     post:
       summary: Create a collection
-      description: Create a new bookmark collection
+      description: Create a new clip collection
       tags: [Collections]
       operationId: createCollection
       security:
@@ -315,18 +315,18 @@ paths:
                 type: object
                 properties:
                   data:
-                    $ref: '#/components/schemas/CollectionWithBookmarks'
+                    $ref: '#/components/schemas/CollectionWithClips'
         '403':
           $ref: '#/components/responses/Forbidden'
         '404':
           $ref: '#/components/responses/NotFound'
 
-  /api/collections/{id}/bookmarks:
+  /api/collections/{id}/clips:
     post:
-      summary: Add bookmark to collection
-      description: Add a bookmark to a collection (owner or collaborator only)
+      summary: Add clip to collection
+      description: Add a clip to a collection (owner or collaborator only)
       tags: [Collections]
-      operationId: addBookmarkToCollection
+      operationId: addClipToCollection
       security:
         - BearerAuth: []
         - DevAddressHeader: []
@@ -343,17 +343,17 @@ paths:
         content:
           application/json:
             schema:
-              $ref: '#/components/schemas/AddBookmarkToCollectionRequest'
+              $ref: '#/components/schemas/AddClipToCollectionRequest'
       responses:
         '201':
-          description: Bookmark added to collection successfully
+          description: Clip added to collection successfully
           content:
             application/json:
               schema:
                 type: object
                 properties:
                   data:
-                    $ref: '#/components/schemas/CollectionBookmark'
+                    $ref: '#/components/schemas/CollectionClip'
         '400':
           $ref: '#/components/responses/BadRequest'
         '401':
@@ -467,13 +467,13 @@ components:
           format: int64
           example: 1705752300
 
-    BookmarkCreatedResponse:
+    ClipCreatedResponse:
       type: object
       properties:
         data:
           type: object
           properties:
-            bookmarkId:
+            clipId:
               type: string
               example: "cm4abc123def"
             urlHash:
@@ -494,7 +494,7 @@ components:
           nullable: true
           example: "https://..."
 
-    BookmarkMetadata:
+    ClipMetadata:
       type: object
       properties:
         title:
@@ -559,7 +559,7 @@ components:
           maximum: 1
           example: 1.0
 
-    BookmarkWithMetadata:
+    ClipWithMetadata:
       type: object
       properties:
         id:
@@ -587,13 +587,13 @@ components:
         user:
           $ref: '#/components/schemas/UserProfile'
         metadata:
-          $ref: '#/components/schemas/BookmarkMetadata'
+          $ref: '#/components/schemas/ClipMetadata'
         tags:
           type: array
           items:
             $ref: '#/components/schemas/Tag'
 
-    BookmarkWithUser:
+    ClipWithUser:
       type: object
       properties:
         id:
@@ -621,19 +621,19 @@ components:
           type: string
           format: uri
           example: "https://example.com/article"
-        bookmarkCount:
+        clipCount:
           type: integer
           example: 15
-        firstBookmarkedAt:
+        firstClipedAt:
           type: string
           format: date-time
           example: "2025-01-15T10:00:00.000Z"
-        lastBookmarkedAt:
+        lastClipedAt:
           type: string
           format: date-time
           example: "2025-01-20T14:30:00.000Z"
         metadata:
-          $ref: '#/components/schemas/BookmarkMetadata'
+          $ref: '#/components/schemas/ClipMetadata'
 
     CreateCollectionRequest:
       type: object
@@ -688,20 +688,20 @@ components:
           format: date-time
           example: "2025-01-20T10:00:00.000Z"
 
-    CollectionWithBookmarks:
+    CollectionWithClips:
       allOf:
         - $ref: '#/components/schemas/Collection'
         - type: object
           properties:
-            bookmarkCount:
+            clipCount:
               type: integer
               example: 42
-            bookmarks:
+            clips:
               type: array
               items:
                 type: object
                 properties:
-                  bookmarkId:
+                  clipId:
                     type: string
                     example: "cm4abc123def"
                   position:
@@ -720,17 +720,17 @@ components:
                     nullable: true
                     example: "Great article!"
                   metadata:
-                    $ref: '#/components/schemas/BookmarkMetadata'
+                    $ref: '#/components/schemas/ClipMetadata'
                   addedAt:
                     type: string
                     format: date-time
                     example: "2025-01-20T10:00:00.000Z"
 
-    AddBookmarkToCollectionRequest:
+    AddClipToCollectionRequest:
       type: object
-      required: [bookmarkId]
+      required: [clipId]
       properties:
-        bookmarkId:
+        clipId:
           type: string
           example: "cm4abc123def"
         position:
@@ -741,13 +741,13 @@ components:
           maxLength: 500
           example: "Must read for understanding Ethereum"
 
-    CollectionBookmark:
+    CollectionClip:
       type: object
       properties:
         collectionId:
           type: string
           example: "cm4xyz789abc"
-        bookmarkId:
+        clipId:
           type: string
           example: "cm4abc123def"
         position:

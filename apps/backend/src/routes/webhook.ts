@@ -1,14 +1,14 @@
 /**
  * Webhook Routes
  *
- * Handles EAS (Ethereum Attestation Service) webhook events for bookmark creation.
+ * Handles EAS (Ethereum Attestation Service) webhook events for clip creation.
  */
 
 import { Hono } from 'hono';
 import { zValidator } from '@hono/zod-validator';
 import { z } from 'zod';
 import type { CloudflareBindings } from '../types/env';
-import { createBookmark } from '../services/bookmark';
+import { createClip } from '../services/clip';
 import { getUserProfile, createUserProfile } from '../services/user-profile';
 import { formatSuccess, formatError } from '../utils/response';
 import { enrichMetadata } from '../workers/metadata-enrichment';
@@ -33,7 +33,7 @@ export const webhookRoutes = new Hono<{ Bindings: CloudflareBindings }>();
 /**
  * POST /webhook/eas
  *
- * Receives EAS attestation webhooks and creates bookmarks.
+ * Receives EAS attestation webhooks and creates clips.
  * Creates user profile if needed and triggers background processing.
  */
 webhookRoutes.post(
@@ -57,15 +57,15 @@ webhookRoutes.post(
         console.log(`Created user profile for ${payload.attester}`);
       }
 
-      // Create bookmark
-      const bookmark = await createBookmark(c.env.DB, {
+      // Create clip
+      const clip = await createClip(c.env.DB, {
         attestationId: payload.attestationId,
         userAddress: payload.attester,
         url: payload.data.url,
         comment: payload.data.comment,
       });
 
-      console.log(`Created bookmark ${bookmark.id} from attestation ${payload.attestationId}`);
+      console.log(`Created clip ${clip.id} from attestation ${payload.attestationId}`);
 
       // Trigger background metadata enrichment using ctx.waitUntil()
       // In test environment, executionCtx may not be available - skip background processing
@@ -73,9 +73,9 @@ webhookRoutes.post(
         c.executionCtx.waitUntil(
           enrichMetadata(
             {
-              bookmarkId: bookmark.id,
-              url: bookmark.url,
-              urlHash: bookmark.url_hash,
+              clipId: clip.id,
+              url: clip.url,
+              urlHash: clip.url_hash,
             },
             c.env.DB,
             c.env.AI
@@ -90,8 +90,8 @@ webhookRoutes.post(
 
       return c.json(
         formatSuccess({
-          bookmarkId: bookmark.id,
-          urlHash: bookmark.url_hash,
+          clipId: clip.id,
+          urlHash: clip.url_hash,
         }),
         201
       );
@@ -99,7 +99,7 @@ webhookRoutes.post(
       // Handle duplicate attestation ID
       if (error instanceof Error && error.message.includes('already exists')) {
         return c.json(
-          formatError('Bookmark with this attestation ID already exists', 409),
+          formatError('Clip with this attestation ID already exists', 409),
           409
         );
       }
