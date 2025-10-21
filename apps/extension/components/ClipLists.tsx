@@ -1,6 +1,6 @@
 import { Avatar, Name } from '@coinbase/onchainkit/identity'
 import { ClockIcon, FolderDashedIcon, LinkIcon, SpinnerGapIcon } from '@phosphor-icons/react'
-import { formatTimestamp } from '@yo-box/libs/utils/format'
+import { extractDomain, formatTimestamp } from '@yo-box/libs/utils/format'
 import type { TransformedAttestation } from '@yo-box/libs/utils/queries'
 import { base } from 'viem/chains'
 
@@ -20,7 +20,7 @@ export default function ClipLists({
   return data && data.length > 0 ? (
     <ul className="w-full">
       {data?.map((item) => (
-        <li key={item.id} className="min-h-10 border-b px-3 py-2 leading-5">
+        <li key={item.id} className="min-h-14 border-b px-3 py-2.5 leading-5">
           {variant === 'url' && (
             <div className="flex flex-col space-y-1">
               <div className="flex items-center gap-1">
@@ -48,17 +48,29 @@ export default function ClipLists({
                 </a>
               </div>
               <div className="px-0.5">{item.dataJson?.comment}</div>
-              <span className="flex gap-1 text-moderate text-xxs">
+              {/* <span className="flex gap-1 text-moderate text-xxs">
                 {!!item.dataJson?.tags &&
                   item.dataJson?.tags.split(',').map((tag: string) => (
                     <span key={tag.trim()} className="rounded-full bg-moderate px-2.5 py-px">
                       {tag.trim()}
                     </span>
                   ))}
+              </span> */}
+              <span className="flex gap-1.5 px-0.5 text-moderate text-xs">
+                {!!item.dataJson?.tags &&
+                  item.dataJson?.tags.split(',').map((tag: string) => (
+                    <span key={tag.trim()} className="">
+                      #{tag.trim()}
+                    </span>
+                  ))}
               </span>
-              <div className="-mt-1 flex items-center gap-0.5 px-0.5 text-black/70 text-xxs">
-                <ClockIcon size={14} className="shrink-0" />
-                {formatTimestamp(item.timeCreated)}
+              <div className="flex items-center gap-1.5 px-0.5 text-moderate text-xxs">
+                <div className='flex items-center gap-0.5'>
+                  <ClockIcon size={14} className="shrink-0" />
+                  <span>{formatTimestamp(item.timeCreated)}</span>
+                </div>
+                <span>·</span>
+                <div>{extractDomain(item.dataJson?.url as string)}</div>
               </div>
             </div>
           )}

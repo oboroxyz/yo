@@ -21,7 +21,7 @@ export default function UserPage({ params }: { params: { uid: string } }) {
         <p className="font-bold">{uid}</p>
       </div>
       <div>
-        <ul className="*:-ml-1 grid min-h-10 w-full grid-cols-3 font-sm *:flex *:h-full *:items-center *:justify-center *:gap-0.5 *:border-b-2">
+        <ul className="*:sm:-ml-1 grid min-h-10 w-full grid-cols-3 font-sm *:ml-0 *:flex *:h-full *:items-center *:justify-center *:gap-0.5 *:border-b-2">
           <li className="border-current font-medium"><BookmarksSimpleIcon size={24} weight="duotone" /><span className="xs:block hidden">Clips</span></li>
           <li><FoldersIcon size={24} weight="duotone" /><span className="xs:block hidden">Collections</span></li>
           <li></li>
