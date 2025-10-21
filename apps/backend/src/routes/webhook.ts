@@ -35,6 +35,10 @@ export const webhookRoutes = new Hono<{ Bindings: CloudflareBindings }>()
  *
  * Receives EAS attestation webhooks and creates clips.
  * Creates user profile if needed and triggers background processing.
+ *
+ * NOTE: This endpoint is reserved for future integration with The Graph or other
+ * indexing services. Currently, clips are created via POST /api/clips by the Extension
+ * after on-chain attestation.
  */
 webhookRoutes.post('/eas', zValidator('json', EASWebhookSchema), async (c) => {
   const payload = c.req.valid('json')

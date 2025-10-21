@@ -7,9 +7,11 @@
 import { zValidator } from '@hono/zod-validator'
 import { Hono } from 'hono'
 import { z } from 'zod'
-import { getClipByAttestationId, getClipsForUrl, getUserClips } from '../services/clip'
+import { authMiddleware, getUserAddress } from '../middleware/auth'
+import { createClip, getClipByAttestationId, getClipsForUrl, getUserClips } from '../services/clip'
 import type { CloudflareBindings } from '../types/env'
 import { formatError, formatSuccess } from '../utils/response'
+import { enrichMetadata } from '../workers/metadata-enrichment'
 
 /**
  * Query parameter schema for clip listing
@@ -41,7 +43,82 @@ const UrlEntryClipsQuerySchema = z.object({
   offset: z.coerce.number().int().min(0).default(0)
 })
 
+/**
+ * Request body schema for creating a clip
+ */
+const CreateClipSchema = z.object({
+  attestationId: z.string().min(1),
+  url: z.string().url(),
+  comment: z.string().optional()
+})
+
 export const clipRoutes = new Hono<{ Bindings: CloudflareBindings }>()
+
+/**
+ * POST /api/clips
+ *
+ * Create a clip from an EAS attestation.
+ * Called by Extension after creating on-chain attestation.
+ *
+ * Request body:
+ * - attestationId: EAS attestation ID (required)
+ * - url: URL being clipped (required)
+ * - comment: User comment (optional)
+ *
+ * Authentication: Required (JWT or X-User-Address)
+ */
+clipRoutes.post('/', authMiddleware, zValidator('json', CreateClipSchema), async (c) => {
+  const { attestationId, url, comment } = c.req.valid('json')
+  const userAddress = getUserAddress(c)
+
+  try {
+    const clip = await createClip(c.env.DB, {
+      attestationId,
+      userAddress,
+      url,
+      comment
+    })
+
+    // Trigger background metadata enrichment
+    try {
+      c.executionCtx.waitUntil(
+        enrichMetadata(
+          {
+            clipId: clip.id,
+            url: clip.url,
+            urlHash: clip.url_hash
+          },
+          c.env.DB,
+          c.env.AI
+        )
+      )
+    } catch {
+      // ExecutionContext not available (test environment)
+      console.log('[Clips] Skipping background metadata enrichment (no ExecutionContext)')
+    }
+
+    return c.json(
+      formatSuccess({
+        clipId: clip.id,
+        urlHash: clip.url_hash
+      }),
+      201
+    )
+  } catch (error) {
+    // Handle duplicate attestation ID
+    if (error instanceof Error && error.message.includes('already exists')) {
+      return c.json(formatError('Clip with this attestation ID already exists', 409), 409)
+    }
+
+    // Handle invalid URL
+    if (error instanceof Error && error.message.includes('Invalid URL')) {
+      return c.json(formatError(error.message, 400), 400)
+    }
+
+    console.error('Error creating clip:', error)
+    return c.json(formatError('Failed to create clip', 500), 500)
+  }
+})
 
 /**
  * GET /api/clips

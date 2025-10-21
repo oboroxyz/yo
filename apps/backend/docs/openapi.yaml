@@ -112,7 +112,11 @@ paths:
     post:
       summary: Receive EAS attestation webhook
       description: |
-        Endpoint called by EAS webhook service to create clips from attestations.
+        Endpoint for receiving EAS attestation webhooks to create clips.
+
+        NOTE: This endpoint is reserved for future integration with The Graph or other
+        indexing services. Currently, clips are created via POST /api/clips by the Extension
+        after on-chain attestation.
 
         Creates a clip record, triggers background metadata enrichment, and
         auto-creates user profile if needed.
@@ -139,6 +143,66 @@ paths:
           $ref: '#/components/responses/InternalServerError'
 
   /api/clips:
+    post:
+      summary: Create a clip from EAS attestation
+      description: |
+        Create a clip from an EAS attestation. Called by Extension after creating on-chain attestation.
+
+        This triggers background metadata enrichment automatically.
+      tags: [Clips]
+      operationId: createClip
+      security:
+        - BearerAuth: []
+        - DevAddressHeader: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [attestationId, url]
+              properties:
+                attestationId:
+                  type: string
+                  description: EAS attestation ID
+                  example: "0xabc123..."
+                url:
+                  type: string
+                  format: uri
+                  description: URL being clipped
+                  example: "https://example.com/article"
+                comment:
+                  type: string
+                  description: User comment (optional)
+                  example: "Great article about blockchain!"
+      responses:
+        '201':
+          description: Clip created successfully
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: object
+                    properties:
+                      clipId:
+                        type: string
+                        example: "cm4abc123def"
+                      urlHash:
+                        type: string
+                        example: "abc123def456"
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+
     get:
       summary: Get clips by user address or attestation ID
       description: |

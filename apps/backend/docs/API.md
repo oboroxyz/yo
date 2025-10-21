@@ -196,7 +196,7 @@ Receive EAS (Ethereum Attestation Service) webhook events to create clips.
 
 **Authentication**: Not required (webhook endpoint)
 
-**Note**: This endpoint is called by the EAS webhook service, not directly by clients.
+**Note**: This endpoint is reserved for future integration with The Graph or other indexing services. Currently, clips are created via `POST /api/clips` by the Extension after on-chain attestation.
 
 **Request Body**:
 
@@ -263,6 +263,66 @@ Receive EAS (Ethereum Attestation Service) webhook events to create clips.
 ---
 
 ### Clips
+
+#### POST /api/clips
+
+Create a clip from an EAS attestation.
+
+**Authentication**: Required (JWT or X-User-Address)
+
+**Usage**: This endpoint is called by the Extension after creating an on-chain EAS attestation.
+
+**Request Body**:
+
+```json
+{
+  "attestationId": "0xabc123...",
+  "url": "https://example.com/article",
+  "comment": "Great article about blockchain!"
+}
+```
+
+**Field Validation**:
+- `attestationId`: Required, non-empty string (EAS attestation ID)
+- `url`: Required, valid HTTP/HTTPS URL
+- `comment`: Optional, string
+
+**Response**: `201 Created`
+
+```json
+{
+  "data": {
+    "clipId": "cm4abc123def",
+    "urlHash": "abc123def456"
+  }
+}
+```
+
+**Error Responses**:
+
+**400 Bad Request** - Invalid request payload:
+```json
+{
+  "error": {
+    "message": "Invalid URL",
+    "code": 400
+  }
+}
+```
+
+**409 Conflict** - Duplicate attestation ID:
+```json
+{
+  "error": {
+    "message": "Clip with this attestation ID already exists",
+    "code": 409
+  }
+}
+```
+
+**Note**: Background metadata enrichment is triggered automatically after clip creation.
+
+---
 
 #### GET /api/clips
 
