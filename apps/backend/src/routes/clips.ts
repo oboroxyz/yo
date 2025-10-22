@@ -8,7 +8,12 @@ import { zValidator } from '@hono/zod-validator'
 import { Hono } from 'hono'
 import { z } from 'zod'
 import { authMiddleware, getUserAddress } from '../middleware/auth'
-import { createClip, getClipByAttestationId, getClipsForUrl, getUserClips } from '../services/clip'
+import {
+  createClip,
+  getClipsForUrl,
+  getHybridClipByAttestationId,
+  getHybridUserClips
+} from '../services/clip'
 import type { CloudflareBindings } from '../types/env'
 import { formatError, formatSuccess } from '../utils/response'
 import { enrichMetadata } from '../workers/metadata-enrichment'
@@ -16,6 +21,7 @@ import { enrichMetadata } from '../workers/metadata-enrichment'
 /**
  * Query parameter schema for clip listing
  * Supports either userAddress (for listing user clips) or attestationId (for single clip)
+ * meta parameter controls whether to include backend metadata (default: true)
  */
 const ClipListQuerySchema = z
   .object({
@@ -25,7 +31,8 @@ const ClipListQuerySchema = z
       .optional(),
     attestationId: z.string().min(1).optional(),
     limit: z.coerce.number().int().min(1).max(100).default(20),
-    offset: z.coerce.number().int().min(0).default(0)
+    offset: z.coerce.number().int().min(0).default(0),
+    meta: z.coerce.boolean().default(true)
   })
   .refine((data) => data.userAddress || data.attestationId, {
     message: 'Either userAddress or attestationId must be provided'
@@ -126,22 +133,35 @@ clipRoutes.post('/', authMiddleware, zValidator('json', CreateClipSchema), async
  * Returns clips based on query parameters:
  * - userAddress: List all clips for a user (with pagination)
  * - attestationId: Get a single clip by attestation ID
+ * - meta: Include backend metadata (default: true)
  *
  * Query parameters:
  * - userAddress (optional): Ethereum address - returns paginated list
  * - attestationId (optional): EAS attestation ID - returns single clip
  * - limit (default 20): Number of results per page (only for userAddress)
  * - offset (default 0): Number of results to skip (only for userAddress)
+ * - meta (default true): Include backend metadata enrichment
  *
  * Note: Must provide either userAddress OR attestationId, but not both
+ *
+ * Data Architecture:
+ * - Primary: EAS GraphQL (on-chain) - Source of Truth
+ * - Secondary: Backend DB metadata - Optional enrichment
+ * - meta=true: Returns on-chain + metadata (default)
+ * - meta=false: Returns on-chain only
  */
 clipRoutes.get('/', zValidator('query', ClipListQuerySchema), async (c) => {
-  const { userAddress, attestationId, limit, offset } = c.req.valid('query')
+  const { userAddress, attestationId, limit, offset, meta } = c.req.valid('query')
 
   try {
     // Single clip by attestation ID
     if (attestationId) {
-      const clip = await getClipByAttestationId(c.env.DB, attestationId)
+      const clip = await getHybridClipByAttestationId(
+        c.env.DB,
+        c.env.EAS_GRAPHQL_URL,
+        attestationId,
+        meta
+      )
 
       if (!clip) {
         return c.json(formatError('Clip not found', 404), 404)
@@ -152,7 +172,14 @@ clipRoutes.get('/', zValidator('query', ClipListQuerySchema), async (c) => {
 
     // List clips by user address
     if (userAddress) {
-      const clips = await getUserClips(c.env.DB, userAddress, { limit, offset })
+      const clips = await getHybridUserClips(
+        c.env.DB,
+        c.env.EAS_GRAPHQL_URL,
+        c.env.CLIP_SCHEMA_ID, // Clip-specific schema ID
+        userAddress,
+        { limit, offset },
+        meta
+      )
       return c.json(formatSuccess(clips))
     }
 

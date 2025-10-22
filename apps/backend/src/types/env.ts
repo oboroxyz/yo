@@ -18,4 +18,11 @@ export interface CloudflareBindings {
 
   // Environment mode
   ENVIRONMENT: 'development' | 'production'
+
+  // The Graph EAS GraphQL endpoint
+  EAS_GRAPHQL_URL: string
+
+  // EAS Schema IDs (one per attestation type)
+  CLIP_SCHEMA_ID: string
+  // Future: PIN_SCHEMA_ID, COLLECTION_SCHEMA_ID, etc.
 }

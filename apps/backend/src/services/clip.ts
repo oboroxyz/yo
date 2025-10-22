@@ -3,8 +3,14 @@
  *
  * Handles clip creation, retrieval, and management operations.
  * Integrates with URL normalization and hash generation for consistent URL handling.
+ *
+ * Data Architecture:
+ * - Primary: EAS GraphQL (on-chain attestations) - Source of Truth
+ * - Secondary: Backend DB metadata - Optional enrichment
  */
 
+import type { Attestation } from '@yo-box/libs/utils/queries'
+import { getAttestationById, getAttestationsByAttester } from './eas-graphql'
 import { generateUrlHash } from './url-hash'
 import { normalizeUrl } from './url-normalization'
 
@@ -46,6 +52,36 @@ export interface PaginationOptions {
  */
 export interface UrlClipsOptions extends PaginationOptions {
   sortBy: 'newest' | 'oldest' | 'popular'
+}
+
+/**
+ * Clip metadata from backend DB (optional enrichment)
+ */
+export interface ClipMetadata {
+  title: string | null
+  description: string | null
+  image: string | null
+  favicon: string | null
+  siteName: string | null
+  tags: string[] | null
+  fetchStatus: 'pending' | 'completed' | 'failed'
+  lastFetchedAt: string | null
+}
+
+/**
+ * Hybrid clip response (on-chain + optional metadata)
+ */
+export interface HybridClip {
+  // On-chain data (source of truth)
+  attestationId: string
+  attester: string
+  url: string
+  comment: string | null
+  createdAt: number
+  revoked: boolean
+
+  // Optional backend metadata
+  meta?: ClipMetadata
 }
 
 /**
@@ -247,4 +283,162 @@ export async function getClipsForUrl(
     .all<Clip>()
 
   return result.results
+}
+
+/**
+ * Extract clip data from EAS attestation
+ *
+ * Parses decodedDataJson to extract url and comment.
+ */
+function attestationToClipData(
+  attestation: Attestation & { dataJson: Record<string, string | number | boolean> | null }
+): {
+  url: string
+  comment: string | null
+} {
+  const url = attestation.dataJson?.url as string
+  const comment = (attestation.dataJson?.comment as string) || null
+
+  return { url, comment }
+}
+
+/**
+ * Get metadata for a clip from backend DB
+ *
+ * @param db - D1 database instance
+ * @param attestationId - EAS attestation ID
+ * @returns Clip metadata or null if not found
+ */
+async function getClipMetadata(db: D1Database, attestationId: string): Promise<ClipMetadata | null> {
+  const result = await db
+    .prepare(
+      `SELECT cm.title, cm.description, cm.image, cm.favicon, cm.site_name, cm.tags, cm.fetch_status, cm.last_fetched_at
+       FROM clip_metadata cm
+       JOIN clips c ON cm.clip_id = c.id
+       WHERE c.attestation_id = ?`
+    )
+    .bind(attestationId)
+    .first<{
+      title: string | null
+      description: string | null
+      image: string | null
+      favicon: string | null
+      site_name: string | null
+      tags: string | null
+      fetch_status: 'pending' | 'completed' | 'failed'
+      last_fetched_at: string | null
+    }>()
+
+  if (!result) {
+    return null
+  }
+
+  return {
+    title: result.title,
+    description: result.description,
+    image: result.image,
+    favicon: result.favicon,
+    siteName: result.site_name,
+    tags: result.tags ? JSON.parse(result.tags) : null,
+    fetchStatus: result.fetch_status,
+    lastFetchedAt: result.last_fetched_at
+  }
+}
+
+/**
+ * Convert attestation to hybrid clip response
+ *
+ * @param attestation - EAS attestation with parsed data
+ * @param metadata - Optional backend metadata
+ * @returns Hybrid clip response
+ */
+function toHybridClip(
+  attestation: Attestation & { dataJson: Record<string, string | number | boolean> | null },
+  metadata?: ClipMetadata | null
+): HybridClip {
+  const { url, comment } = attestationToClipData(attestation)
+
+  return {
+    attestationId: attestation.id,
+    attester: attestation.attester,
+    url,
+    comment,
+    createdAt: attestation.timeCreated,
+    revoked: attestation.revoked,
+    ...(metadata && { meta: metadata })
+  }
+}
+
+/**
+ * Get hybrid clip by attestation ID
+ *
+ * Fetches on-chain attestation data and optionally enriches with backend metadata.
+ *
+ * @param db - D1 database instance
+ * @param graphqlUrl - The Graph endpoint URL
+ * @param attestationId - EAS attestation ID
+ * @param includeMeta - Whether to include backend metadata (default: true)
+ * @returns Hybrid clip or null if not found
+ */
+export async function getHybridClipByAttestationId(
+  db: D1Database,
+  graphqlUrl: string,
+  attestationId: string,
+  includeMeta = true
+): Promise<HybridClip | null> {
+  // Fetch on-chain attestation (source of truth)
+  const attestation = await getAttestationById(graphqlUrl, attestationId)
+
+  if (!attestation) {
+    return null
+  }
+
+  // Optionally fetch backend metadata
+  let metadata: ClipMetadata | null = null
+  if (includeMeta) {
+    metadata = await getClipMetadata(db, attestationId)
+  }
+
+  return toHybridClip(attestation, metadata)
+}
+
+/**
+ * Get hybrid clips by user address
+ *
+ * Fetches on-chain attestations for a user and optionally enriches with backend metadata.
+ *
+ * @param db - D1 database instance
+ * @param graphqlUrl - The Graph endpoint URL
+ * @param schemaId - EAS schema ID
+ * @param userAddress - Ethereum address
+ * @param options - Pagination options
+ * @param includeMeta - Whether to include backend metadata (default: true)
+ * @returns Array of hybrid clips
+ */
+export async function getHybridUserClips(
+  db: D1Database,
+  graphqlUrl: string,
+  schemaId: string,
+  userAddress: string,
+  options: PaginationOptions,
+  includeMeta = true
+): Promise<HybridClip[]> {
+  // Fetch on-chain attestations (source of truth)
+  const attestations = await getAttestationsByAttester(graphqlUrl, schemaId, userAddress)
+
+  // Apply pagination to attestations
+  const paginatedAttestations = attestations.slice(options.offset, options.offset + options.limit)
+
+  // Optionally fetch metadata for all clips
+  if (!includeMeta) {
+    return paginatedAttestations.map((attestation) => toHybridClip(attestation))
+  }
+
+  // Fetch metadata for each attestation in parallel
+  const metadataPromises = paginatedAttestations.map((attestation) => getClipMetadata(db, attestation.id))
+  const metadataResults = await Promise.all(metadataPromises)
+
+  return paginatedAttestations.map((attestation, index) =>
+    toHybridClip(attestation, metadataResults[index])
+  )
 }

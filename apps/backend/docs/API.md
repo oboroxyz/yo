@@ -328,6 +328,12 @@ Create a clip from an EAS attestation.
 
 Get clips by user address or attestation ID.
 
+**Data Architecture**:
+- **Primary**: EAS GraphQL (on-chain attestations) - Source of Truth
+- **Secondary**: Backend DB metadata - Optional enrichment
+- `meta=true` (default): Returns on-chain data + backend metadata
+- `meta=false`: Returns on-chain data only
+
 **Authentication**:
 - Required when using `userAddress` parameter
 - Not required when using `attestationId` parameter (public)
@@ -340,15 +346,16 @@ Get clips by user address or attestation ID.
 | `attestationId` | string | No* | - | EAS attestation ID - returns single clip |
 | `limit` | integer | No | 20 | Number of results per page (1-100, only for userAddress) |
 | `offset` | integer | No | 0 | Number of results to skip (only for userAddress) |
+| `meta` | boolean | No | true | Include backend metadata enrichment (title, description, etc.) |
 
 \* **Either `userAddress` OR `attestationId` must be provided, but not both.**
 
 ---
 
-**Example 1: Get single clip by attestation ID**
+**Example 1: Get single clip by attestation ID (with metadata)**
 
 ```http
-GET /api/clips?attestationId=0xabc123...
+GET /api/clips?attestationId=0xabc123...&meta=true
 ```
 
 **Response**: `200 OK`
@@ -356,15 +363,43 @@ GET /api/clips?attestationId=0xabc123...
 ```json
 {
   "data": {
-    "id": "cm4abc123def",
     "attestationId": "0xabc123...",
-    "userAddress": "0x1234567890123456789012345678901234567890",
+    "attester": "0x1234567890123456789012345678901234567890",
     "url": "https://example.com/article",
-    "urlHash": "abc123def456",
-    "canonicalUrl": "https://example.com/article",
     "comment": "Great article!",
-    "createdAt": "2025-01-20T10:00:00.000Z",
-    "updatedAt": "2025-01-20T10:00:00.000Z"
+    "createdAt": 1705752000,
+    "revoked": false,
+    "meta": {
+      "title": "Example Article",
+      "description": "This is an example article about blockchain",
+      "image": "https://example.com/image.jpg",
+      "favicon": "https://example.com/favicon.ico",
+      "siteName": "Example.com",
+      "tags": ["blockchain", "web3", "technology"],
+      "fetchStatus": "completed",
+      "lastFetchedAt": "2025-01-20T10:05:00.000Z"
+    }
+  }
+}
+```
+
+**Example 1b: Get single clip (on-chain only)**
+
+```http
+GET /api/clips?attestationId=0xabc123...&meta=false
+```
+
+**Response**: `200 OK`
+
+```json
+{
+  "data": {
+    "attestationId": "0xabc123...",
+    "attester": "0x1234567890123456789012345678901234567890",
+    "url": "https://example.com/article",
+    "comment": "Great article!",
+    "createdAt": 1705752000,
+    "revoked": false
   }
 }
 ```
@@ -381,10 +416,10 @@ GET /api/clips?attestationId=0xabc123...
 
 ---
 
-**Example 2: List clips for a user**
+**Example 2: List clips for a user (with metadata)**
 
 ```http
-GET /api/clips?userAddress=0x1234567890123456789012345678901234567890&limit=10&offset=0
+GET /api/clips?userAddress=0x1234567890123456789012345678901234567890&limit=10&offset=0&meta=true
 Authorization: Bearer <your-jwt-token>
 ```
 
@@ -394,49 +429,74 @@ Authorization: Bearer <your-jwt-token>
 {
   "data": [
     {
-      "id": "cm4abc123def",
       "attestationId": "0xabc123...",
-      "userAddress": "0x1234567890123456789012345678901234567890",
+      "attester": "0x1234567890123456789012345678901234567890",
       "url": "https://example.com/article",
-      "urlHash": "abc123def456",
       "comment": "Great article!",
-      "createdAt": "2025-01-20T10:00:00.000Z",
-      "user": {
-        "address": "0x1234567890123456789012345678901234567890",
-        "ensName": "vitalik.eth",
-        "ensAvatar": "https://..."
-      },
-      "metadata": {
+      "createdAt": 1705752000,
+      "revoked": false,
+      "meta": {
         "title": "Example Article",
-        "ogTitle": "Example Article - Full Title",
-        "description": "This is an example article",
-        "ogDescription": "Open Graph description",
-        "ogImage": "https://example.com/image.jpg",
+        "description": "This is an example article about blockchain",
+        "image": "https://example.com/image.jpg",
         "favicon": "https://example.com/favicon.ico",
-        "author": "John Doe",
-        "publishedDate": "2025-01-15T00:00:00Z",
+        "siteName": "Example.com",
+        "tags": ["blockchain", "web3"],
         "fetchStatus": "completed",
-        "lastFetchedAt": "2025-01-20T10:01:00.000Z"
-      },
-      "tags": [
-        {
-          "name": "blockchain",
-          "source": "user",
-          "confidence": 1.0
-        },
-        {
-          "name": "ethereum",
-          "source": "ai",
-          "confidence": 0.95
-        }
-      ]
+        "lastFetchedAt": "2025-01-20T10:05:00.000Z"
+      }
+    },
+    {
+      "attestationId": "0xdef456...",
+      "attester": "0x1234567890123456789012345678901234567890",
+      "url": "https://example.com/another-article",
+      "comment": null,
+      "createdAt": 1705665600,
+      "revoked": false,
+      "meta": {
+        "title": "Another Article",
+        "description": "Another interesting read",
+        "image": null,
+        "favicon": "https://example.com/favicon.ico",
+        "siteName": "Example.com",
+        "tags": ["technology"],
+        "fetchStatus": "completed",
+        "lastFetchedAt": "2025-01-19T08:30:00.000Z"
+      }
     }
-  ],
-  "pagination": {
-    "limit": 10,
-    "offset": 0,
-    "total": 42
-  }
+  ]
+}
+```
+
+**Example 2b: List clips for a user (on-chain only)**
+
+```http
+GET /api/clips?userAddress=0x1234567890123456789012345678901234567890&limit=10&offset=0&meta=false
+Authorization: Bearer <your-jwt-token>
+```
+
+**Response**: `200 OK`
+
+```json
+{
+  "data": [
+    {
+      "attestationId": "0xabc123...",
+      "attester": "0x1234567890123456789012345678901234567890",
+      "url": "https://example.com/article",
+      "comment": "Great article!",
+      "createdAt": 1705752000,
+      "revoked": false
+    },
+    {
+      "attestationId": "0xdef456...",
+      "attester": "0x1234567890123456789012345678901234567890",
+      "url": "https://example.com/another-article",
+      "comment": null,
+      "createdAt": 1705665600,
+      "revoked": false
+    }
+  ]
 }
 ```
 
