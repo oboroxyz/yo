@@ -89,6 +89,7 @@ export interface HybridClip {
   attester: string
   url: string
   comment: string | null
+  tags: string | null
   createdAt: number
   revoked: boolean
 
@@ -397,18 +398,38 @@ export async function getClipsForUrl(
 /**
  * Extract clip data from EAS attestation
  *
- * Parses decodedDataJson to extract url and comment.
+ * Parses decodedDataJson to extract url, comment, and tags.
  */
 function attestationToClipData(
   attestation: Attestation & { dataJson: Record<string, string | number | boolean> | null }
 ): {
   url: string
   comment: string | null
+  tags: string | null
 } {
-  const url = attestation.dataJson?.url as string
-  const comment = (attestation.dataJson?.comment as string) || null
+  // Handle both array format and flat object format
+  let url: string
+  let comment: string | null = null
+  let tags: string | null = null
 
-  return { url, comment }
+  if (Array.isArray(attestation.dataJson)) {
+    // Array format: [{name: "url", value: {value: "..."}}, ...]
+    type DecodedField = { name: string; value: { value: string } }
+    const urlField = attestation.dataJson.find((field: DecodedField) => field.name === 'url') as DecodedField | undefined
+    const commentField = attestation.dataJson.find((field: DecodedField) => field.name === 'comment') as DecodedField | undefined
+    const tagsField = attestation.dataJson.find((field: DecodedField) => field.name === 'tags') as DecodedField | undefined
+
+    url = urlField?.value?.value || ''
+    comment = commentField?.value?.value || null
+    tags = tagsField?.value?.value || null
+  } else {
+    // Flat object format: {url: "...", comment: "...", tags: "..."}
+    url = (attestation.dataJson?.url as string) || ''
+    comment = (attestation.dataJson?.comment as string) || null
+    tags = (attestation.dataJson?.tags as string) || null
+  }
+
+  return { url, comment, tags }
 }
 
 /**
@@ -467,13 +488,14 @@ function toHybridClip(
   attestation: Attestation & { dataJson: Record<string, string | number | boolean> | null },
   metadata?: ClipMetadata | null
 ): HybridClip {
-  const { url, comment } = attestationToClipData(attestation)
+  const { url, comment, tags } = attestationToClipData(attestation)
 
   return {
     attestationId: attestation.id,
     attester: attestation.attester,
     url,
     comment,
+    tags,
     createdAt: attestation.timeCreated,
     revoked: attestation.revoked,
     ...(metadata && { meta: metadata })
