@@ -1,24 +1,32 @@
 import { Hono } from 'hono'
-import { beforeEach, describe, expect, it } from 'vitest'
-import type { CloudflareBindings } from '../types/env'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
+import type { CloudflareBindings, SecretsStoreBinding } from '../types/env'
 import { corsMiddleware } from './cors'
 
 describe('CORS Middleware', () => {
   let app: Hono<{ Bindings: CloudflareBindings }>
+  let mockEnv: CloudflareBindings
 
   beforeEach(() => {
     app = new Hono<{ Bindings: CloudflareBindings }>()
     app.use('*', corsMiddleware())
     app.get('/test', (c) => c.json({ success: true }))
-  })
 
-  const mockEnv: CloudflareBindings = {
-    DB: {} as D1Database,
-    KV: {} as KVNamespace,
-    AI: {} as Ai,
-    JWT_SECRET: 'test',
-    ENVIRONMENT: 'development'
-  }
+    // Mock Secrets Store binding
+    const mockJWTSecret: SecretsStoreBinding = {
+      get: vi.fn().mockResolvedValue('test')
+    }
+
+    mockEnv = {
+      DB: {} as D1Database,
+      KV: {} as KVNamespace,
+      AI: {} as Ai,
+      JWT_SECRET: mockJWTSecret,
+      ENVIRONMENT: 'development',
+      EAS_GRAPHQL_URL: 'https://test.graphql.url',
+      CLIP_SCHEMA_ID: '0xtest'
+    }
+  })
 
   it('should add Access-Control-Allow-Origin header', async () => {
     const res = await app.request('/test', {}, mockEnv)

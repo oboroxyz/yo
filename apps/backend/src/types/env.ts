@@ -1,4 +1,12 @@
 /**
+ * Cloudflare Secrets Store binding
+ * See: https://developers.cloudflare.com/secrets-store/integrations/workers/
+ */
+export interface SecretsStoreBinding {
+  get(): Promise<string | null>
+}
+
+/**
  * Cloudflare Workers Environment Bindings
  *
  * Defines all environment variables and bindings available to the Workers runtime.
@@ -13,8 +21,9 @@ export interface CloudflareBindings {
   // Cloudflare AI binding for tag categorization
   AI: Ai
 
-  // JWT secret for authentication
-  JWT_SECRET: string
+  // JWT secret from Secrets Store
+  // Use: await env.JWT_SECRET.get()
+  JWT_SECRET: SecretsStoreBinding
 
   // Environment mode
   ENVIRONMENT: 'development' | 'production'

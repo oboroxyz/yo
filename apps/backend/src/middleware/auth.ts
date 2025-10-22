@@ -40,8 +40,15 @@ export const authMiddleware = createMiddleware<{ Bindings: CloudflareBindings }>
     const token = authHeader.substring(7) // Remove 'Bearer ' prefix
 
     try {
-      // Verify JWT token with secret from environment
-      const payload = await verify(token, c.env.JWT_SECRET)
+      // Get JWT secret from Secrets Store
+      const jwtSecret = await c.env.JWT_SECRET.get()
+      if (!jwtSecret) {
+        console.error('[Auth] JWT_SECRET not configured in Secrets Store')
+        return c.json(formatError('Authentication service unavailable', 500), 500)
+      }
+
+      // Verify JWT token with secret from Secrets Store
+      const payload = await verify(token, jwtSecret)
 
       // Extract address from payload
       if (payload.address && typeof payload.address === 'string') {

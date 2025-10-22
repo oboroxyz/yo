@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import type { CloudflareBindings } from '../types/env'
+import type { CloudflareBindings, SecretsStoreBinding } from '../types/env'
 import { createUserProfile, getUserProfile, recordENSHistory, updateUserProfile } from './user-profile'
 
 describe('User Profile Service', () => {
@@ -14,12 +14,19 @@ describe('User Profile Service', () => {
       exec: vi.fn()
     } as unknown as D1Database
 
+    // Mock Secrets Store binding
+    const mockJWTSecret: SecretsStoreBinding = {
+      get: vi.fn().mockResolvedValue('test-secret')
+    }
+
     _mockEnv = {
       DB: mockDB,
       KV: {} as KVNamespace,
       AI: {} as Ai,
-      JWT_SECRET: 'test-secret',
-      ENVIRONMENT: 'development'
+      JWT_SECRET: mockJWTSecret,
+      ENVIRONMENT: 'development',
+      EAS_GRAPHQL_URL: 'https://test.graphql.url',
+      CLIP_SCHEMA_ID: '0xtest'
     }
   })
 

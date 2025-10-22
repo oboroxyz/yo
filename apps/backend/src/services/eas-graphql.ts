@@ -10,9 +10,9 @@
  * - On-chain data as primary source of truth
  */
 
-import { GraphQLClient } from 'graphql-request'
 import type { Attestation, AttestationsResponse } from '@yo-box/libs/utils/queries'
 import { AttestationQuery, AttestationsQuery } from '@yo-box/libs/utils/queries'
+import { GraphQLClient } from 'graphql-request'
 
 /**
  * Create GraphQL client for The Graph

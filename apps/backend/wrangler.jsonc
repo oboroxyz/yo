@@ -3,9 +3,19 @@
   "name": "yo-backend",
   "main": "src/index.ts",
   "compatibility_date": "2025-10-19",
+  "compatibility_flags": ["nodejs_compat"],
   "vars": {
-    "ENVIRONMENT": "development"
+    "ENVIRONMENT": "development",
+    "EAS_GRAPHQL_URL": "https://base-sepolia.easscan.org/graphql",
+    "CLIP_SCHEMA_ID": "0x82f0c11a0ce7f9202213b65d62e78f49334263a71275d23f16ea5b806a6e8438"
   },
+  "secrets_store_secrets": [
+    {
+      "binding": "JWT_SECRET",
+      "store_id": "97afb9f31a864e728b81e32277f335e0",
+      "secret_name": "YO_JWT_SECRET"
+    }
+  ],
   "d1_databases": [
     {
       "binding": "DB",
@@ -23,6 +33,15 @@
   ],
   "ai": {
     "binding": "AI"
+  },
+    "env": {
+    "production": {
+      "vars": {
+        "ENVIRONMENT": "production",
+        "EAS_GRAPHQL_URL": "https://base.easscan.org/graphql",
+        "CLIP_SCHEMA_ID": ""
+      }
+    }
   },
   "observability": {
     "enabled": true,

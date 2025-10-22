@@ -1,8 +1,10 @@
 import { Hono } from 'hono'
 import { sign } from 'hono/jwt'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import type { CloudflareBindings } from '../types/env'
+import type { CloudflareBindings, SecretsStoreBinding } from '../types/env'
 import { authMiddleware } from './auth'
+
+const TEST_JWT_SECRET = 'test-secret-key'
 
 describe('Authentication Middleware', () => {
   let app: Hono<{ Bindings: CloudflareBindings }>
@@ -18,12 +20,19 @@ describe('Authentication Middleware', () => {
       exec: vi.fn()
     } as unknown as D1Database
 
+    // Mock Secrets Store binding
+    const mockJWTSecret: SecretsStoreBinding = {
+      get: vi.fn().mockResolvedValue(TEST_JWT_SECRET)
+    }
+
     mockEnv = {
       DB: mockDB,
       KV: {} as KVNamespace,
       AI: {} as Ai,
-      JWT_SECRET: 'test-secret-key',
-      ENVIRONMENT: 'development'
+      JWT_SECRET: mockJWTSecret,
+      ENVIRONMENT: 'development',
+      EAS_GRAPHQL_URL: 'https://test.graphql.url',
+      CLIP_SCHEMA_ID: '0xtest'
     }
 
     // Protected route using auth middleware
@@ -41,7 +50,7 @@ describe('Authentication Middleware', () => {
       // Create valid JWT token
       const token = await sign(
         { address: userAddress, exp: Math.floor(Date.now() / 1000) + 3600 },
-        mockEnv.JWT_SECRET
+        TEST_JWT_SECRET
       )
 
       const res = await app.request(
@@ -65,7 +74,7 @@ describe('Authentication Middleware', () => {
       // Create expired token
       const token = await sign(
         { address: userAddress, exp: Math.floor(Date.now() / 1000) - 3600 },
-        mockEnv.JWT_SECRET
+        TEST_JWT_SECRET
       )
 
       const res = await app.request(
@@ -216,7 +225,7 @@ describe('Authentication Middleware', () => {
 
       const token = await sign(
         { address: userAddress, exp: Math.floor(Date.now() / 1000) + 3600 },
-        mockEnv.JWT_SECRET
+        TEST_JWT_SECRET
       )
 
       const res = await app.request(
@@ -245,7 +254,7 @@ describe('Authentication Middleware', () => {
           role: 'user',
           exp: Math.floor(Date.now() / 1000) + 3600
         },
-        mockEnv.JWT_SECRET
+        TEST_JWT_SECRET
       )
 
       const res = await app.request(

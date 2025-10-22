@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest'
 import app from './index'
-import type { CloudflareBindings } from './types/env'
+import type { CloudflareBindings, SecretsStoreBinding } from './types/env'
 
 describe('Hono Application Setup', () => {
   it('should create Hono application instance', () => {
@@ -8,12 +8,19 @@ describe('Hono Application Setup', () => {
   })
 
   it('should respond to root path with API information', async () => {
+    // Mock Secrets Store binding
+    const mockJWTSecret: SecretsStoreBinding = {
+      get: vi.fn().mockResolvedValue('test-secret')
+    }
+
     const mockEnv: CloudflareBindings = {
       DB: {} as D1Database,
       KV: {} as KVNamespace,
       AI: {} as Ai,
-      JWT_SECRET: 'test-secret',
-      ENVIRONMENT: 'development'
+      JWT_SECRET: mockJWTSecret,
+      ENVIRONMENT: 'development',
+      EAS_GRAPHQL_URL: 'https://test.graphql.url',
+      CLIP_SCHEMA_ID: '0xtest'
     }
 
     const res = await app.request('/', {}, mockEnv)
@@ -28,12 +35,19 @@ describe('Hono Application Setup', () => {
   })
 
   it('should have typed environment bindings available', async () => {
+    // Mock Secrets Store binding
+    const mockJWTSecret: SecretsStoreBinding = {
+      get: vi.fn().mockResolvedValue('test-secret')
+    }
+
     const mockEnv: CloudflareBindings = {
       DB: {} as D1Database,
       KV: {} as KVNamespace,
       AI: {} as Ai,
-      JWT_SECRET: 'test-secret',
-      ENVIRONMENT: 'production'
+      JWT_SECRET: mockJWTSecret,
+      ENVIRONMENT: 'production',
+      EAS_GRAPHQL_URL: 'https://test.graphql.url',
+      CLIP_SCHEMA_ID: '0xtest'
     }
 
     const res = await app.request('/', {}, mockEnv)
@@ -45,12 +59,19 @@ describe('Hono Application Setup', () => {
 
   describe('Health Check Endpoint', () => {
     it('should return 200 when database is not configured', async () => {
+      // Mock Secrets Store binding
+      const mockJWTSecret: SecretsStoreBinding = {
+        get: vi.fn().mockResolvedValue('test-secret')
+      }
+
       const mockEnv: CloudflareBindings = {
         DB: undefined as unknown as D1Database,
         KV: {} as KVNamespace,
         AI: {} as Ai,
-        JWT_SECRET: 'test-secret',
-        ENVIRONMENT: 'development'
+        JWT_SECRET: mockJWTSecret,
+        ENVIRONMENT: 'development',
+        EAS_GRAPHQL_URL: 'https://test.graphql.url',
+        CLIP_SCHEMA_ID: '0xtest'
       }
 
       const res = await app.request('/health', {}, mockEnv)
@@ -71,12 +92,19 @@ describe('Hono Application Setup', () => {
         })
       } as unknown as D1Database
 
+      // Mock Secrets Store binding
+      const mockJWTSecret: SecretsStoreBinding = {
+        get: vi.fn().mockResolvedValue('test-secret')
+      }
+
       const mockEnv: CloudflareBindings = {
         DB: mockDB,
         KV: {} as KVNamespace,
         AI: {} as Ai,
-        JWT_SECRET: 'test-secret',
-        ENVIRONMENT: 'development'
+        JWT_SECRET: mockJWTSecret,
+        ENVIRONMENT: 'development',
+        EAS_GRAPHQL_URL: 'https://test.graphql.url',
+        CLIP_SCHEMA_ID: '0xtest'
       }
 
       const res = await app.request('/health', {}, mockEnv)
@@ -97,12 +125,19 @@ describe('Hono Application Setup', () => {
         })
       } as unknown as D1Database
 
+      // Mock Secrets Store binding
+      const mockJWTSecret: SecretsStoreBinding = {
+        get: vi.fn().mockResolvedValue('test-secret')
+      }
+
       const mockEnv: CloudflareBindings = {
         DB: mockDB,
         KV: {} as KVNamespace,
         AI: {} as Ai,
-        JWT_SECRET: 'test-secret',
-        ENVIRONMENT: 'development'
+        JWT_SECRET: mockJWTSecret,
+        ENVIRONMENT: 'development',
+        EAS_GRAPHQL_URL: 'https://test.graphql.url',
+        CLIP_SCHEMA_ID: '0xtest'
       }
 
       const res = await app.request('/health', {}, mockEnv)

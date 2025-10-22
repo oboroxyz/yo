@@ -1,6 +1,6 @@
 import { Hono } from 'hono'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import type { CloudflareBindings } from '../types/env'
+import type { CloudflareBindings, SecretsStoreBinding } from '../types/env'
 import { rateLimitMiddleware } from './rate-limit'
 
 describe('Rate Limit Middleware', () => {
@@ -34,12 +34,19 @@ describe('Rate Limit Middleware', () => {
       getWithMetadata: vi.fn()
     } as unknown as KVNamespace
 
+    // Mock Secrets Store binding
+    const mockJWTSecret: SecretsStoreBinding = {
+      get: vi.fn().mockResolvedValue('test-secret-key')
+    }
+
     mockEnv = {
       DB: mockDB,
       KV: mockKVNamespace,
       AI: {} as Ai,
-      JWT_SECRET: 'test-secret-key',
-      ENVIRONMENT: 'development'
+      JWT_SECRET: mockJWTSecret,
+      ENVIRONMENT: 'development',
+      EAS_GRAPHQL_URL: 'https://test.graphql.url',
+      CLIP_SCHEMA_ID: '0xtest'
     }
 
     // Mock auth middleware to set userAddress from header

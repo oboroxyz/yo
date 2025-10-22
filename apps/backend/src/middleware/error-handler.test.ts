@@ -1,16 +1,22 @@
 import { Hono } from 'hono'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import type { CloudflareBindings } from '../types/env'
+import type { CloudflareBindings, SecretsStoreBinding } from '../types/env'
 import { errorHandler } from './error-handler'
 
 describe('Error Handler Middleware', () => {
   let app: Hono<{ Bindings: CloudflareBindings }>
   let consoleErrorSpy: ReturnType<typeof vi.spyOn>
+  let mockJWTSecret: SecretsStoreBinding
 
   beforeEach(() => {
     app = new Hono<{ Bindings: CloudflareBindings }>()
     errorHandler(app) // Apply error handler
     consoleErrorSpy = vi.spyOn(console, 'error').mockImplementation(() => {})
+
+    // Mock Secrets Store binding
+    mockJWTSecret = {
+      get: vi.fn().mockResolvedValue('test')
+    }
   })
 
   afterEach(() => {
@@ -26,8 +32,10 @@ describe('Error Handler Middleware', () => {
       DB: {} as D1Database,
       KV: {} as KVNamespace,
       AI: {} as Ai,
-      JWT_SECRET: 'test',
-      ENVIRONMENT: 'development'
+      JWT_SECRET: mockJWTSecret,
+      ENVIRONMENT: 'development',
+      EAS_GRAPHQL_URL: 'https://test.graphql.url',
+      CLIP_SCHEMA_ID: '0xtest'
     }
 
     const res = await app.request('/test', {}, mockEnv)
@@ -51,8 +59,10 @@ describe('Error Handler Middleware', () => {
       DB: {} as D1Database,
       KV: {} as KVNamespace,
       AI: {} as Ai,
-      JWT_SECRET: 'test',
-      ENVIRONMENT: 'development'
+      JWT_SECRET: mockJWTSecret,
+      ENVIRONMENT: 'development',
+      EAS_GRAPHQL_URL: 'https://test.graphql.url',
+      CLIP_SCHEMA_ID: '0xtest'
     }
 
     await app.request('/test', {}, mockEnv)
@@ -70,8 +80,10 @@ describe('Error Handler Middleware', () => {
       DB: {} as D1Database,
       KV: {} as KVNamespace,
       AI: {} as Ai,
-      JWT_SECRET: 'test',
-      ENVIRONMENT: 'development'
+      JWT_SECRET: mockJWTSecret,
+      ENVIRONMENT: 'development',
+      EAS_GRAPHQL_URL: 'https://test.graphql.url',
+      CLIP_SCHEMA_ID: '0xtest'
     }
 
     await app.request('/test', {}, mockEnv)
