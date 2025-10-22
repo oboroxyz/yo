@@ -1,5 +1,6 @@
 -- Migration: Initial Schema
 -- Created: 2025-10-19
+-- Updated: 2025-10-22
 -- Description: Creates all tables for yo! API
 
 -- Core clip data
@@ -11,6 +12,7 @@ CREATE TABLE clips (
   url_hash TEXT NOT NULL,
   canonical_url TEXT,
   comment TEXT,
+  tags TEXT,
   created_at TEXT DEFAULT (datetime('now')),
   updated_at TEXT DEFAULT (datetime('now'))
 );
@@ -64,6 +66,7 @@ CREATE TABLE url_domains (
   icon TEXT,
   favicon TEXT,
   description TEXT,
+  image TEXT,
 
   -- Aggregation data
   total_clips INTEGER DEFAULT 0,
@@ -145,20 +148,16 @@ CREATE TABLE collection_clips (
 
 CREATE INDEX idx_collection_clips_order ON collection_clips(collection_id, position);
 
--- Tags
-CREATE TABLE tags (
+-- User tags (per-user tag history for personalized suggestions)
+CREATE TABLE user_tags (
   id INTEGER PRIMARY KEY AUTOINCREMENT,
-  name TEXT UNIQUE NOT NULL,
-  category TEXT,
-  usage_count INTEGER DEFAULT 0
+  user_address TEXT NOT NULL,
+  tag TEXT NOT NULL,
+  usage_count INTEGER DEFAULT 1,
+  last_used_at TEXT DEFAULT (datetime('now')),
+  created_at TEXT DEFAULT (datetime('now')),
+  UNIQUE(user_address, tag)
 );
 
-CREATE TABLE clip_tags (
-  clip_id TEXT,
-  tag_id INTEGER,
-  source TEXT CHECK(source IN ('user', 'auto', 'social')),
-  confidence REAL DEFAULT 1.0,
-  PRIMARY KEY (clip_id, tag_id),
-  FOREIGN KEY (clip_id) REFERENCES clips(id),
-  FOREIGN KEY (tag_id) REFERENCES tags(id)
-);
+CREATE INDEX idx_user_tags_user ON user_tags(user_address);
+CREATE INDEX idx_user_tags_usage ON user_tags(user_address, usage_count DESC);

@@ -1,4 +1,4 @@
-import { integer, real, sqliteTable, text } from 'drizzle-orm/sqlite-core'
+import { integer, sqliteTable, text } from 'drizzle-orm/sqlite-core'
 
 /**
  * Core clip data
@@ -159,30 +159,4 @@ export const userTags = sqliteTable('user_tags', {
   usageCount: integer('usage_count').default(1),
   lastUsedAt: text('last_used_at').default("datetime('now')"),
   createdAt: text('created_at').default("datetime('now')")
-})
-
-/**
- * Tags (Deprecated - kept for backward compatibility)
- * Tag definitions with usage tracking
- */
-export const tags = sqliteTable('tags', {
-  id: integer('id', { mode: 'number' }).primaryKey({ autoIncrement: true }),
-  name: text('name').notNull().unique(),
-  category: text('category'),
-  usageCount: integer('usage_count').default(0)
-})
-
-/**
- * Clip tags (Deprecated - kept for backward compatibility)
- * Many-to-many relationship - links tags to clips with source tracking
- */
-export const clipTags = sqliteTable('clip_tags', {
-  clipId: text('clip_id')
-    .notNull()
-    .references(() => clips.id),
-  tagId: integer('tag_id')
-    .notNull()
-    .references(() => tags.id),
-  source: text('source', { enum: ['user', 'auto', 'social'] }),
-  confidence: real('confidence').default(1.0)
 })
