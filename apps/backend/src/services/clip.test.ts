@@ -45,12 +45,6 @@ describe('Clip Service', () => {
         run: vi.fn().mockResolvedValue({ success: true })
       }
 
-      // Mock clip_metadata insertion
-      const metadataStmt = {
-        bind: vi.fn().mockReturnThis(),
-        run: vi.fn().mockResolvedValue({ success: true })
-      }
-
       // Mock URL entry insertion
       const urlEntryInsertStmt = {
         bind: vi.fn().mockReturnThis(),
@@ -60,7 +54,6 @@ describe('Clip Service', () => {
       mockDB.prepare
         .mockReturnValueOnce(urlEntryStmt)
         .mockReturnValueOnce(clipStmt)
-        .mockReturnValueOnce(metadataStmt)
         .mockReturnValueOnce(urlEntryInsertStmt)
 
       const result = await createClip(mockDB, input)

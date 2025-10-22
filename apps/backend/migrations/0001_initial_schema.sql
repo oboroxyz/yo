@@ -19,12 +19,28 @@ CREATE INDEX idx_clips_user ON clips(user_address);
 CREATE INDEX idx_clips_url_hash ON clips(url_hash);
 CREATE INDEX idx_clips_created ON clips(created_at DESC);
 
--- URL entries (aggregated clip data per URL)
+-- URL entries (aggregated clip data per URL with metadata)
 CREATE TABLE url_entries (
   id TEXT PRIMARY KEY,
   url TEXT UNIQUE NOT NULL,
   url_hash TEXT UNIQUE NOT NULL,
   normalized_url TEXT NOT NULL,
+
+  -- Metadata
+  title TEXT,
+  og_title TEXT,
+  description TEXT,
+  og_description TEXT,
+  og_image TEXT,
+  favicon TEXT,
+  author TEXT,
+  published_date TEXT,
+
+  -- Fetch tracking
+  fetch_status TEXT DEFAULT 'pending' CHECK(fetch_status IN ('pending', 'completed', 'failed')),
+  last_fetched_at TEXT,
+
+  -- Aggregation data
   total_clips INTEGER DEFAULT 0,
   first_clipped_at TEXT,
   last_clipped_at TEXT
@@ -98,23 +114,6 @@ CREATE TABLE collection_clips (
 );
 
 CREATE INDEX idx_collection_clips_order ON collection_clips(collection_id, position);
-
--- Metadata storage
-CREATE TABLE clip_metadata (
-  clip_id TEXT PRIMARY KEY,
-  url_hash TEXT,
-  title TEXT,
-  og_title TEXT,
-  description TEXT,
-  og_description TEXT,
-  og_image TEXT,
-  favicon TEXT,
-  author TEXT,
-  published_date TEXT,
-  fetch_status TEXT DEFAULT 'pending' CHECK(fetch_status IN ('pending', 'completed', 'failed')),
-  last_fetched_at TEXT DEFAULT (datetime('now')),
-  FOREIGN KEY (clip_id) REFERENCES clips(id)
-);
 
 -- Tags
 CREATE TABLE tags (

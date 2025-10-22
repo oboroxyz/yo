@@ -167,6 +167,9 @@ async function fetchUrlContent(
 
 /**
  * Store metadata in database
+ *
+ * Updates url_entries table with fetched metadata.
+ * Uses url_hash as the key since metadata is URL-level, not clip-level.
  */
 async function storeMetadata(
   db: D1Database,
@@ -180,27 +183,21 @@ async function storeMetadata(
   await db
     .prepare(
       `
-      INSERT INTO clip_metadata (
-        clip_id, url_hash, title, og_title, description, og_description,
-        og_image, favicon, author, published_date, fetch_status, last_fetched_at
-      )
-      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-      ON CONFLICT (clip_id) DO UPDATE SET
-        title = excluded.title,
-        og_title = excluded.og_title,
-        description = excluded.description,
-        og_description = excluded.og_description,
-        og_image = excluded.og_image,
-        favicon = excluded.favicon,
-        author = excluded.author,
-        published_date = excluded.published_date,
-        fetch_status = excluded.fetch_status,
-        last_fetched_at = excluded.last_fetched_at
+      UPDATE url_entries
+      SET title = ?,
+          og_title = ?,
+          description = ?,
+          og_description = ?,
+          og_image = ?,
+          favicon = ?,
+          author = ?,
+          published_date = ?,
+          fetch_status = ?,
+          last_fetched_at = ?
+      WHERE url_hash = ?
     `
     )
     .bind(
-      clipId,
-      urlHash,
       metadata.title,
       metadata.ogTitle,
       metadata.description,
@@ -210,26 +207,29 @@ async function storeMetadata(
       metadata.author,
       metadata.publishedDate,
       fetchStatus,
-      timestamp
+      timestamp,
+      urlHash
     )
     .run()
 }
 
 /**
  * Update fetch status only (for failures)
+ *
+ * Updates url_entries table using url_hash as key.
  */
-async function updateFetchStatus(db: D1Database, clipId: string, fetchStatus: 'failed'): Promise<void> {
+async function updateFetchStatus(db: D1Database, urlHash: string, fetchStatus: 'failed'): Promise<void> {
   const timestamp = new Date().toISOString()
 
   await db
     .prepare(
       `
-      UPDATE clip_metadata
+      UPDATE url_entries
       SET fetch_status = ?, last_fetched_at = ?
-      WHERE clip_id = ?
+      WHERE url_hash = ?
     `
     )
-    .bind(clipId, fetchStatus, timestamp)
+    .bind(fetchStatus, timestamp, urlHash)
     .run()
 }
 
@@ -246,7 +246,7 @@ export async function enrichMetadata(job: MetadataEnrichmentJob, db: D1Database,
     // Validate URL protocol before fetching
     if (!isValidProtocol(job.url)) {
       console.error(`[MetadataEnrichment] Invalid protocol: ${job.url}`)
-      await updateFetchStatus(db, job.clipId, 'failed')
+      await updateFetchStatus(db, job.urlHash, 'failed')
       return
     }
 
@@ -278,7 +278,7 @@ export async function enrichMetadata(job: MetadataEnrichmentJob, db: D1Database,
 
     // Mark as failed in database
     try {
-      await updateFetchStatus(db, job.clipId, 'failed')
+      await updateFetchStatus(db, job.urlHash, 'failed')
     } catch (dbError) {
       console.error('[MetadataEnrichment] Failed to update fetch status:', dbError)
       // Re-throw database errors (should not be silently swallowed)

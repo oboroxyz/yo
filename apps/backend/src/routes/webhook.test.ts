@@ -60,12 +60,6 @@ describe('Webhook Routes', () => {
         run: vi.fn().mockResolvedValue({ success: true })
       }
 
-      // Mock clip_metadata insertion
-      const metadataStmt = {
-        bind: vi.fn().mockReturnThis(),
-        run: vi.fn().mockResolvedValue({ success: true })
-      }
-
       // Mock URL entry insertion
       const urlEntryInsertStmt = {
         bind: vi.fn().mockReturnThis(),
@@ -83,7 +77,6 @@ describe('Webhook Routes', () => {
         .mockReturnValueOnce(userProfileInsertStmt) // User profile insertion
         .mockReturnValueOnce(urlEntryStmt) // URL entry lookup
         .mockReturnValueOnce(clipStmt) // Bookmark insertion
-        .mockReturnValueOnce(metadataStmt) // Bookmark metadata insertion
         .mockReturnValueOnce(urlEntryInsertStmt) // URL entry insertion
 
       const res = await app.request(
@@ -251,18 +244,11 @@ describe('Webhook Routes', () => {
         run: vi.fn().mockResolvedValue({ success: true })
       }
 
-      // Mock clip_metadata insertion
-      const metadataStmt = {
-        bind: vi.fn().mockReturnThis(),
-        run: vi.fn().mockResolvedValue({ success: true })
-      }
-
       ;(mockEnv.DB.prepare as any)
         .mockReturnValueOnce(userProfileStmt)
         .mockReturnValueOnce(userProfileInsertStmt)
         .mockReturnValueOnce(urlEntryStmt)
         .mockReturnValueOnce(clipStmt)
-        .mockReturnValueOnce(metadataStmt)
         .mockReturnValueOnce(urlEntryInsertStmt)
 
       const res = await app.request(

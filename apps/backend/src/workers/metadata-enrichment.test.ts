@@ -220,9 +220,9 @@ describe('enrichMetadata', () => {
       await enrichMetadata(job, mockDB, mockAI)
 
       // Verify favicon is resolved to absolute URL
-      // Find the metadata storage call (INSERT INTO clip_metadata)
+      // Find the metadata storage call (UPDATE url_entries)
       const metadataStorageCallIndex = mockPrepare.mock.calls.findIndex((call) =>
-        call[0].includes('INSERT INTO clip_metadata')
+        call[0].includes('UPDATE url_entries')
       )
       const bindArgs = mockBind.mock.calls[metadataStorageCallIndex]
       const faviconArg = bindArgs[7] // favicon is 8th argument (index 7)
@@ -248,7 +248,7 @@ describe('enrichMetadata', () => {
       await enrichMetadata(job, mockDB, mockAI)
 
       // Verify fetch_status was set to 'failed'
-      const updateCall = mockPrepare.mock.calls.find((call) => call[0].includes('UPDATE clip_metadata'))
+      const updateCall = mockPrepare.mock.calls.find((call) => call[0].includes('UPDATE url_entries'))
       expect(updateCall).toBeDefined()
       expect(mockBind).toHaveBeenCalledWith(job.clipId, 'failed', expect.any(String))
     })
@@ -274,7 +274,7 @@ describe('enrichMetadata', () => {
       await enrichMetadata(job, mockDB, mockAI)
 
       // Verify partial metadata was stored with failed status
-      const updateCall = mockPrepare.mock.calls.find((call) => call[0].includes('UPDATE clip_metadata'))
+      const updateCall = mockPrepare.mock.calls.find((call) => call[0].includes('UPDATE url_entries'))
       expect(updateCall).toBeDefined()
       expect(mockBind).toHaveBeenCalledWith(job.clipId, 'failed', expect.any(String))
     })
@@ -297,7 +297,7 @@ describe('enrichMetadata', () => {
 
       await enrichMetadata(job, mockDB, mockAI)
 
-      const updateCall = mockPrepare.mock.calls.find((call) => call[0].includes('UPDATE clip_metadata'))
+      const updateCall = mockPrepare.mock.calls.find((call) => call[0].includes('UPDATE url_entries'))
       expect(updateCall).toBeDefined()
       expect(mockBind).toHaveBeenCalledWith(job.clipId, 'failed', expect.any(String))
     })
@@ -316,7 +316,7 @@ describe('enrichMetadata', () => {
       await enrichMetadata(job, mockDB, mockAI)
 
       // Should not throw - errors are logged and marked as failed
-      const updateCall = mockPrepare.mock.calls.find((call) => call[0].includes('UPDATE clip_metadata'))
+      const updateCall = mockPrepare.mock.calls.find((call) => call[0].includes('UPDATE url_entries'))
       expect(updateCall).toBeDefined()
       expect(mockBind).toHaveBeenCalledWith(job.clipId, 'failed', expect.any(String))
     })
@@ -439,7 +439,7 @@ describe('enrichMetadata', () => {
       // Should reject dangerous protocols
       expect(global.fetch).not.toHaveBeenCalled()
 
-      const updateCall = mockPrepare.mock.calls.find((call) => call[0].includes('UPDATE clip_metadata'))
+      const updateCall = mockPrepare.mock.calls.find((call) => call[0].includes('UPDATE url_entries'))
       expect(updateCall).toBeDefined()
       expect(mockBind).toHaveBeenCalledWith(job.clipId, 'failed', expect.any(String))
     })

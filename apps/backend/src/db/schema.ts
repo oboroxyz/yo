@@ -17,7 +17,7 @@ export const clips = sqliteTable('clips', {
 })
 
 /**
- * URL entries - aggregated clip data per URL
+ * URL entries - aggregated clip data per URL with metadata
  * Stores metadata about unique URLs that have been clipped
  */
 export const urlEntries = sqliteTable('url_entries', {
@@ -25,6 +25,22 @@ export const urlEntries = sqliteTable('url_entries', {
   url: text('url').notNull().unique(),
   urlHash: text('url_hash').notNull().unique(),
   normalizedUrl: text('normalized_url').notNull(),
+
+  // Metadata
+  title: text('title'),
+  ogTitle: text('og_title'),
+  description: text('description'),
+  ogDescription: text('og_description'),
+  ogImage: text('og_image'),
+  favicon: text('favicon'),
+  author: text('author'),
+  publishedDate: text('published_date'),
+
+  // Fetch tracking
+  fetchStatus: text('fetch_status', { enum: ['pending', 'completed', 'failed'] }).default('pending'),
+  lastFetchedAt: text('last_fetched_at'),
+
+  // Aggregation data
   totalClips: integer('total_clips').default(0),
   firstClippedAt: text('first_clipped_at'),
   lastClippedAt: text('last_clipped_at')
@@ -99,27 +115,6 @@ export const collectionClips = sqliteTable('collection_clips', {
   note: text('note'),
   position: integer('position'),
   addedAt: text('added_at').default("datetime('now')")
-})
-
-/**
- * Clip metadata
- * Rich metadata extracted from clipped URLs
- */
-export const clipMetadata = sqliteTable('clip_metadata', {
-  clipId: text('clip_id')
-    .primaryKey()
-    .references(() => clips.id),
-  urlHash: text('url_hash'),
-  title: text('title'),
-  ogTitle: text('og_title'),
-  description: text('description'),
-  ogDescription: text('og_description'),
-  ogImage: text('og_image'),
-  favicon: text('favicon'),
-  author: text('author'),
-  publishedDate: text('published_date'),
-  fetchStatus: text('fetch_status', { enum: ['pending', 'completed', 'failed'] }).default('pending'),
-  lastFetchedAt: text('last_fetched_at').default("datetime('now')")
 })
 
 /**

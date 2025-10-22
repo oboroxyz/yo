@@ -154,15 +154,6 @@ export async function createClip(db: D1Database, input: CreateClipInput): Promis
       )
       .run()
 
-    // Create clip_metadata record with pending status
-    await db
-      .prepare(
-        `INSERT INTO clip_metadata (clip_id, url_hash, fetch_status, last_fetched_at)
-         VALUES (?, ?, 'pending', ?)`
-      )
-      .bind(clipId, urlHash, now)
-      .run()
-
     if (existingUrlEntry) {
       // Update existing URL entry: increment count, update last_clipped_at
       await db
@@ -174,12 +165,12 @@ export async function createClip(db: D1Database, input: CreateClipInput): Promis
         .bind(now, existingUrlEntry.id)
         .run()
     } else {
-      // Create new URL entry
+      // Create new URL entry with pending metadata fetch status
       const urlEntryId = generateUUID()
       await db
         .prepare(
-          `INSERT INTO url_entries (id, url, url_hash, normalized_url, total_clips, first_clipped_at, last_clipped_at)
-           VALUES (?, ?, ?, ?, ?, ?, ?)`
+          `INSERT INTO url_entries (id, url, url_hash, normalized_url, fetch_status, total_clips, first_clipped_at, last_clipped_at)
+           VALUES (?, ?, ?, ?, 'pending', ?, ?, ?)`
         )
         .bind(urlEntryId, input.url, urlHash, normalizedUrl, 1, now, now)
         .run()
@@ -305,6 +296,8 @@ function attestationToClipData(
 /**
  * Get metadata for a clip from backend DB
  *
+ * Fetches metadata from url_entries table using the clip's url_hash.
+ *
  * @param db - D1 database instance
  * @param attestationId - EAS attestation ID
  * @returns Clip metadata or null if not found
@@ -312,19 +305,17 @@ function attestationToClipData(
 async function getClipMetadata(db: D1Database, attestationId: string): Promise<ClipMetadata | null> {
   const result = await db
     .prepare(
-      `SELECT cm.title, cm.description, cm.image, cm.favicon, cm.site_name, cm.tags, cm.fetch_status, cm.last_fetched_at
-       FROM clip_metadata cm
-       JOIN clips c ON cm.clip_id = c.id
+      `SELECT ue.title, ue.description, ue.og_image, ue.favicon, ue.fetch_status, ue.last_fetched_at
+       FROM url_entries ue
+       JOIN clips c ON ue.url_hash = c.url_hash
        WHERE c.attestation_id = ?`
     )
     .bind(attestationId)
     .first<{
       title: string | null
       description: string | null
-      image: string | null
+      og_image: string | null
       favicon: string | null
-      site_name: string | null
-      tags: string | null
       fetch_status: 'pending' | 'completed' | 'failed'
       last_fetched_at: string | null
     }>()
@@ -336,10 +327,10 @@ async function getClipMetadata(db: D1Database, attestationId: string): Promise<C
   return {
     title: result.title,
     description: result.description,
-    image: result.image,
+    image: result.og_image,
     favicon: result.favicon,
-    siteName: result.site_name,
-    tags: result.tags ? JSON.parse(result.tags) : null,
+    siteName: null, // site_name not in new schema
+    tags: null, // tags moved to separate table
     fetchStatus: result.fetch_status,
     lastFetchedAt: result.last_fetched_at
   }

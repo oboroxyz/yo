@@ -746,16 +746,59 @@ components:
         clipCount:
           type: integer
           example: 15
-        firstClipedAt:
+        firstClippedAt:
           type: string
           format: date-time
           example: "2025-01-15T10:00:00.000Z"
-        lastClipedAt:
+        lastClippedAt:
           type: string
           format: date-time
           example: "2025-01-20T14:30:00.000Z"
-        metadata:
-          $ref: '#/components/schemas/ClipMetadata'
+        # Metadata fields (embedded in url_entries table)
+        title:
+          type: string
+          nullable: true
+          example: "Example Article"
+        ogTitle:
+          type: string
+          nullable: true
+          example: "Example Article - Full Title"
+        description:
+          type: string
+          nullable: true
+          example: "This is an example article"
+        ogDescription:
+          type: string
+          nullable: true
+          example: "Open Graph description"
+        ogImage:
+          type: string
+          format: uri
+          nullable: true
+          example: "https://example.com/image.jpg"
+        favicon:
+          type: string
+          format: uri
+          nullable: true
+          example: "https://example.com/favicon.ico"
+        author:
+          type: string
+          nullable: true
+          example: "John Doe"
+        publishedDate:
+          type: string
+          format: date-time
+          nullable: true
+          example: "2025-01-15T00:00:00Z"
+        fetchStatus:
+          type: string
+          enum: [pending, completed, failed]
+          example: "completed"
+        lastFetchedAt:
+          type: string
+          format: date-time
+          nullable: true
+          example: "2025-01-20T10:01:00.000Z"
 
     CreateCollectionRequest:
       type: object
