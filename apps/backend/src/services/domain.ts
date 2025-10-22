@@ -13,6 +13,7 @@ export interface Domain {
   domain_hash: string
   title: string | null
   icon: string | null
+  favicon: string | null
   description: string | null
   total_clips: number
   total_urls: number

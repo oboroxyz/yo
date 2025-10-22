@@ -62,6 +62,7 @@ export const urlDomains = sqliteTable('url_domains', {
   // Metadata
   title: text('title'),
   icon: text('icon'),
+  favicon: text('favicon'),
   description: text('description'),
 
   // Aggregation data

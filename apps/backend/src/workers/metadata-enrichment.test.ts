@@ -48,7 +48,8 @@ describe('enrichMetadata', () => {
   describe('Successful metadata enrichment', () => {
     it('should fetch URL content and extract Open Graph metadata', async () => {
       const job = {
-        clipId: 'clip-123',
+        domainHash: 'abc123def456',
+      clipId: 'clip-123',
         url: 'https://example.com/article',
         urlHash: 'abc123def456'
       }
@@ -106,7 +107,8 @@ describe('enrichMetadata', () => {
 
     it('should handle URLs with minimal metadata', async () => {
       const job = {
-        clipId: 'clip-456',
+        domainHash: 'abc123def456',
+      clipId: 'clip-456',
         url: 'https://minimal.com',
         urlHash: 'def456ghi789'
       }
@@ -147,7 +149,8 @@ describe('enrichMetadata', () => {
 
     it('should extract author and published date metadata', async () => {
       const job = {
-        clipId: 'clip-article',
+        domainHash: 'abc123def456',
+      clipId: 'clip-article',
         url: 'https://blog.example.com/article',
         urlHash: 'article123'
       }
@@ -195,7 +198,8 @@ describe('enrichMetadata', () => {
 
     it('should extract favicon with different formats', async () => {
       const job = {
-        clipId: 'clip-favicon-test',
+        domainHash: 'abc123def456',
+      clipId: 'clip-favicon-test',
         url: 'https://example.com',
         urlHash: 'favicon123'
       }
@@ -232,7 +236,8 @@ describe('enrichMetadata', () => {
 
     it('should enforce 10-second timeout on fetch', async () => {
       const job = {
-        clipId: 'clip-789',
+        domainHash: 'abc123def456',
+      clipId: 'clip-789',
         url: 'https://slow.com',
         urlHash: 'ghi789jkl012'
       }
@@ -257,7 +262,8 @@ describe('enrichMetadata', () => {
   describe('Error handling', () => {
     it('should mark fetch_status as failed on HTTP 404', async () => {
       const job = {
-        clipId: 'clip-404',
+        domainHash: 'abc123def456',
+      clipId: 'clip-404',
         url: 'https://example.com/not-found',
         urlHash: 'xyz789'
       }
@@ -281,7 +287,8 @@ describe('enrichMetadata', () => {
 
     it('should mark fetch_status as failed on HTTP 500', async () => {
       const job = {
-        clipId: 'clip-500',
+        domainHash: 'abc123def456',
+      clipId: 'clip-500',
         url: 'https://example.com/error',
         urlHash: 'err500'
       }
@@ -304,7 +311,8 @@ describe('enrichMetadata', () => {
 
     it('should handle network errors gracefully', async () => {
       const job = {
-        clipId: 'clip-network',
+        domainHash: 'abc123def456',
+      clipId: 'clip-network',
         url: 'https://example.com/network-error',
         urlHash: 'netErr'
       }
@@ -323,7 +331,8 @@ describe('enrichMetadata', () => {
 
     it('should handle database errors gracefully', async () => {
       const job = {
-        clipId: 'clip-db-error',
+        domainHash: 'abc123def456',
+      clipId: 'clip-db-error',
         url: 'https://example.com/article',
         urlHash: 'dbErr'
       }
@@ -339,14 +348,15 @@ describe('enrichMetadata', () => {
       // Mock database error
       mockRun.mockRejectedValue(new Error('Database error'))
 
-      await expect(enrichMetadata(job, mockDB)).rejects.toThrow('Database error')
+      await expect(enrichMetadata(job, mockDB, mockAI)).rejects.toThrow('Database error')
     })
   })
 
   describe('Content size limits', () => {
     it('should truncate content exceeding 5MB limit', async () => {
       const job = {
-        clipId: 'clip-large',
+        domainHash: 'abc123def456',
+      clipId: 'clip-large',
         url: 'https://example.com/large',
         urlHash: 'large123'
       }
@@ -388,7 +398,8 @@ describe('enrichMetadata', () => {
 
     it('should handle content under 5MB limit normally', async () => {
       const job = {
-        clipId: 'clip-small',
+        domainHash: 'abc123def456',
+      clipId: 'clip-small',
         url: 'https://example.com/small',
         urlHash: 'small123'
       }
@@ -427,7 +438,8 @@ describe('enrichMetadata', () => {
   describe('URL protocol validation', () => {
     it('should only fetch HTTP/HTTPS URLs', async () => {
       const job = {
-        clipId: 'clip-file',
+        domainHash: 'abc123def456',
+      clipId: 'clip-file',
         url: 'file:///etc/passwd',
         urlHash: 'file123'
       }
@@ -446,7 +458,8 @@ describe('enrichMetadata', () => {
 
     it('should reject ftp:// URLs', async () => {
       const job = {
-        clipId: 'clip-ftp',
+        domainHash: 'abc123def456',
+      clipId: 'clip-ftp',
         url: 'ftp://example.com/file',
         urlHash: 'ftp123'
       }

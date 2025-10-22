@@ -15,6 +15,7 @@ export interface MetadataEnrichmentJob {
   clipId: string
   url: string
   urlHash: string
+  domainHash: string
 }
 
 /**
@@ -27,6 +28,7 @@ interface ParsedMetadata {
   ogDescription: string | null
   ogImage: string | null
   favicon: string | null
+  icon: string | null // Domain icon (apple-touch-icon, etc.)
   author: string | null
   publishedDate: string | null
 }
@@ -84,6 +86,31 @@ function parseMetadata(html: string, baseUrl: string): ParsedMetadata {
     return null
   }
 
+  const getIcon = (): string | null => {
+    // Look for apple-touch-icon or other high-res icons
+    const appleTouchRegex = /<link[^>]+rel=["']apple-touch-icon["'][^>]+href=["']([^"']+)["']/i
+    const appleTouchHrefRegex = /<link[^>]+href=["']([^"']+)["'][^>]+rel=["']apple-touch-icon["']/i
+
+    const appleMatch = html.match(appleTouchRegex)
+    if (appleMatch) {
+      return resolveUrl(appleMatch[1], baseUrl)
+    }
+
+    const appleHrefMatch = html.match(appleTouchHrefRegex)
+    if (appleHrefMatch) {
+      return resolveUrl(appleHrefMatch[1], baseUrl)
+    }
+
+    // Fallback to any icon with sizes attribute (larger icons)
+    const sizedIconRegex = /<link[^>]+rel=["']icon["'][^>]+sizes=["'](\d+x\d+)["'][^>]+href=["']([^"']+)["']/i
+    const sizedMatch = html.match(sizedIconRegex)
+    if (sizedMatch) {
+      return resolveUrl(sizedMatch[2], baseUrl)
+    }
+
+    return null
+  }
+
   const resolveUrl = (url: string, base: string): string => {
     try {
       return new URL(url, base).href
@@ -99,6 +126,7 @@ function parseMetadata(html: string, baseUrl: string): ParsedMetadata {
     ogDescription: getMetaContent('og:description'),
     ogImage: getMetaContent('og:image'),
     favicon: getFavicon(),
+    icon: getIcon(),
     author: getMetaContent('author'),
     publishedDate: getMetaContent('article:published_time')
   }
@@ -214,6 +242,36 @@ async function storeMetadata(
 }
 
 /**
+ * Update domain metadata with icon and favicon
+ *
+ * Updates url_domains table with icon and favicon from parsed metadata.
+ * Only updates if the domain doesn't already have these values.
+ */
+async function updateDomainMetadata(
+  db: D1Database,
+  domainHash: string,
+  favicon: string | null,
+  icon: string | null
+): Promise<void> {
+  // Only update if we have at least one value and domain doesn't have them yet
+  if (!favicon && !icon) {
+    return
+  }
+
+  await db
+    .prepare(
+      `
+      UPDATE url_domains
+      SET favicon = COALESCE(favicon, ?),
+          icon = COALESCE(icon, ?)
+      WHERE domain_hash = ?
+    `
+    )
+    .bind(favicon, icon, domainHash)
+    .run()
+}
+
+/**
  * Update fetch status only (for failures)
  *
  * Updates url_entries table using url_hash as key.
@@ -258,6 +316,9 @@ export async function enrichMetadata(job: MetadataEnrichmentJob, db: D1Database,
 
     // Store metadata in database
     await storeMetadata(db, job.clipId, job.urlHash, metadata, 'completed')
+
+    // Update domain metadata (icon and favicon)
+    await updateDomainMetadata(db, job.domainHash, metadata.favicon, metadata.icon)
 
     console.log(`[MetadataEnrichment] Completed for clip ${job.clipId}`)
 

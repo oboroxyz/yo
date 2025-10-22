@@ -71,17 +71,25 @@ webhookRoutes.post('/eas', zValidator('json', EASWebhookSchema), async (c) => {
     // Trigger background metadata enrichment using ctx.waitUntil()
     // In test environment, executionCtx may not be available - skip background processing
     try {
-      c.executionCtx.waitUntil(
-        enrichMetadata(
-          {
-            clipId: clip.id,
-            url: clip.url,
-            urlHash: clip.url_hash
-          },
-          c.env.DB,
-          c.env.AI
+      // Get domain_hash from url_entries
+      const urlEntry = await c.env.DB.prepare('SELECT domain_hash FROM url_entries WHERE url_hash = ?')
+        .bind(clip.url_hash)
+        .first<{ domain_hash: string }>()
+
+      if (urlEntry) {
+        c.executionCtx.waitUntil(
+          enrichMetadata(
+            {
+              clipId: clip.id,
+              url: clip.url,
+              urlHash: clip.url_hash,
+              domainHash: urlEntry.domain_hash
+            },
+            c.env.DB,
+            c.env.AI
+          )
         )
-      )
+      }
     } catch {
       // ExecutionContext not available (test environment)
       console.log('[Webhook] Skipping background metadata enrichment (no ExecutionContext)')

@@ -928,6 +928,11 @@ components:
           format: uri
           nullable: true
           example: "https://example.com/icon.png"
+        favicon:
+          type: string
+          format: uri
+          nullable: true
+          example: "https://example.com/favicon.ico"
         description:
           type: string
           nullable: true

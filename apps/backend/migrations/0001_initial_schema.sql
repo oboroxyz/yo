@@ -62,6 +62,7 @@ CREATE TABLE url_domains (
   -- Metadata
   title TEXT,
   icon TEXT,
+  favicon TEXT,
   description TEXT,
 
   -- Aggregation data
