@@ -1,14 +1,17 @@
 import { gql } from 'graphql-request'
 
 export const AttestationsQuery = gql`
-  query Attestations($schemaId: String!, $url: String, $attester: String, $revoked: Boolean) {
+  query Attestations($schemaId: String!, $url: String, $attester: String, $attestationId: String, $revoked: Boolean, $limit: Int, $offset: Int) {
     attestations(where: {
       schemaId: { equals: $schemaId }
+      id: { equals: $attestationId }
       decodedDataJson: { contains: $url }
       attester: { equals: $attester }
       revoked: { equals: $revoked }
     },
       orderBy: [{ timeCreated: desc }]
+      take: $limit
+      skip: $offset
     ) {
       attester
       data

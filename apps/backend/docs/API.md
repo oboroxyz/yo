@@ -54,12 +54,12 @@ X-User-Address: 0x1234567890123456789012345678901234567890
 
 ### Authentication Errors
 
-| Status Code | Error | Description |
-|-------------|-------|-------------|
-| 401 | `Authentication required` | No authentication credentials provided |
-| 401 | `Invalid JWT token` | Token is malformed or expired |
-| 401 | `Invalid Ethereum address format` | Address doesn't match 0x[40 hex chars] pattern |
-| 403 | `Forbidden` | Authenticated but not authorized for this resource |
+| Status Code | Error                             | Description                                        |
+| ----------- | --------------------------------- | -------------------------------------------------- |
+| 401         | `Authentication required`         | No authentication credentials provided             |
+| 401         | `Invalid JWT token`               | Token is malformed or expired                      |
+| 401         | `Invalid Ethereum address format` | Address doesn't match 0x[40 hex chars] pattern     |
+| 403         | `Forbidden`                       | Authenticated but not authorized for this resource |
 
 ## Rate Limiting
 
@@ -127,16 +127,16 @@ All error responses follow this format:
 
 ## Error Codes
 
-| Status Code | Error Type | Description |
-|-------------|------------|-------------|
-| 400 | Bad Request | Invalid request payload or parameters |
-| 401 | Unauthorized | Authentication required or invalid credentials |
-| 403 | Forbidden | Authenticated but not authorized for this resource |
-| 404 | Not Found | Resource does not exist |
-| 409 | Conflict | Resource already exists (e.g., duplicate attestation ID) |
-| 422 | Unprocessable Entity | Validation error with field-level details |
-| 429 | Too Many Requests | Rate limit exceeded |
-| 500 | Internal Server Error | Server-side error occurred |
+| Status Code | Error Type            | Description                                              |
+| ----------- | --------------------- | -------------------------------------------------------- |
+| 400         | Bad Request           | Invalid request payload or parameters                    |
+| 401         | Unauthorized          | Authentication required or invalid credentials           |
+| 403         | Forbidden             | Authenticated but not authorized for this resource       |
+| 404         | Not Found             | Resource does not exist                                  |
+| 409         | Conflict              | Resource already exists (e.g., duplicate attestation ID) |
+| 422         | Unprocessable Entity  | Validation error with field-level details                |
+| 429         | Too Many Requests     | Rate limit exceeded                                      |
+| 500         | Internal Server Error | Server-side error occurred                               |
 
 ## Endpoints
 
@@ -340,13 +340,13 @@ Get clips by user address or attestation ID.
 
 **Query Parameters**:
 
-| Parameter | Type | Required | Default | Description |
-|-----------|------|----------|---------|-------------|
-| `userAddress` | string | No* | - | Ethereum address (0x...) - returns paginated list of user's clips |
-| `attestationId` | string | No* | - | EAS attestation ID - returns single clip |
-| `limit` | integer | No | 20 | Number of results per page (1-100, only for userAddress) |
-| `offset` | integer | No | 0 | Number of results to skip (only for userAddress) |
-| `meta` | boolean | No | true | Include backend metadata enrichment (title, description, etc.) |
+| Parameter       | Type    | Required | Default | Description                                                       |
+| --------------- | ------- | -------- | ------- | ----------------------------------------------------------------- |
+| `userAddress`   | string  | No*      | -       | Ethereum address (0x...) - returns paginated list of user's clips |
+| `attestationId` | string  | No*      | -       | EAS attestation ID - returns single clip                          |
+| `limit`         | integer | No       | 20      | Number of results per page (1-100, only for userAddress)          |
+| `offset`        | integer | No       | 0       | Number of results to skip (only for userAddress)                  |
+| `meta`          | boolean | No       | true    | Include backend metadata enrichment (title, description, etc.)    |
 
 \* **Either `userAddress` OR `attestationId` must be provided, but not both.**
 
@@ -374,7 +374,6 @@ GET /api/clips?attestationId=0xabc123...&meta=true
       "description": "This is an example article about blockchain",
       "image": "https://example.com/image.jpg",
       "favicon": "https://example.com/favicon.ico",
-      "siteName": "Example.com",
       "tags": ["blockchain", "web3", "technology"],
       "fetchStatus": "completed",
       "lastFetchedAt": "2025-01-20T10:05:00.000Z"
@@ -440,7 +439,6 @@ Authorization: Bearer <your-jwt-token>
         "description": "This is an example article about blockchain",
         "image": "https://example.com/image.jpg",
         "favicon": "https://example.com/favicon.ico",
-        "siteName": "Example.com",
         "tags": ["blockchain", "web3"],
         "fetchStatus": "completed",
         "lastFetchedAt": "2025-01-20T10:05:00.000Z"
@@ -458,7 +456,6 @@ Authorization: Bearer <your-jwt-token>
         "description": "Another interesting read",
         "image": null,
         "favicon": "https://example.com/favicon.ico",
-        "siteName": "Example.com",
         "tags": ["technology"],
         "fetchStatus": "completed",
         "lastFetchedAt": "2025-01-19T08:30:00.000Z"
@@ -510,9 +507,9 @@ Get URL entry metadata by URL hash.
 
 **Path Parameters**:
 
-| Parameter | Type | Description |
-|-----------|------|-------------|
-| `hash` | string | 16-character hex hash of the normalized URL |
+| Parameter | Type   | Description                                 |
+| --------- | ------ | ------------------------------------------- |
+| `hash`    | string | 16-character hex hash of the normalized URL |
 
 **Example Request**:
 
@@ -560,17 +557,17 @@ Get all clips for a specific URL hash.
 
 **Path Parameters**:
 
-| Parameter | Type | Description |
-|-----------|------|-------------|
-| `hash` | string | 16-character hex hash of the normalized URL |
+| Parameter | Type   | Description                                 |
+| --------- | ------ | ------------------------------------------- |
+| `hash`    | string | 16-character hex hash of the normalized URL |
 
 **Query Parameters**:
 
-| Parameter | Type | Required | Default | Description |
-|-----------|------|----------|---------|-------------|
-| `sort` | string | No | `newest` | Sort order: `newest`, `oldest`, `reputation` |
-| `limit` | number | No | 50 | Number of results per page (max 100) |
-| `offset` | number | No | 0 | Number of results to skip |
+| Parameter | Type   | Required | Default  | Description                                  |
+| --------- | ------ | -------- | -------- | -------------------------------------------- |
+| `sort`    | string | No       | `newest` | Sort order: `newest`, `oldest`, `reputation` |
+| `limit`   | number | No       | 50       | Number of results per page (max 100)         |
+| `offset`  | number | No       | 0        | Number of results to skip                    |
 
 **Example Request**:
 
@@ -667,10 +664,10 @@ Get a collection by user address and slug.
 
 **Path Parameters**:
 
-| Parameter | Type | Description |
-|-----------|------|-------------|
-| `user` | string | Ethereum address of the collection owner |
-| `slug` | string | Collection slug |
+| Parameter | Type   | Description                              |
+| --------- | ------ | ---------------------------------------- |
+| `user`    | string | Ethereum address of the collection owner |
+| `slug`    | string | Collection slug                          |
 
 **Example Request**:
 
@@ -740,9 +737,9 @@ Add a clip to a collection.
 
 **Path Parameters**:
 
-| Parameter | Type | Description |
-|-----------|------|-------------|
-| `id` | string | Collection ID |
+| Parameter | Type   | Description   |
+| --------- | ------ | ------------- |
+| `id`      | string | Collection ID |
 
 **Request Body**:
 
@@ -793,9 +790,9 @@ Delete a collection.
 
 **Path Parameters**:
 
-| Parameter | Type | Description |
-|-----------|------|-------------|
-| `id` | string | Collection ID |
+| Parameter | Type   | Description   |
+| --------- | ------ | ------------- |
+| `id`      | string | Collection ID |
 
 **Example Request**:
 

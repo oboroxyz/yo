@@ -12,11 +12,12 @@ import {
   createClip,
   getClipsForUrl,
   getHybridClipByAttestationId,
-  getHybridUserClips
+  getHybridUserClips,
+  storeUserTags
 } from '../services/clip'
 import type { CloudflareBindings } from '../types/env'
 import { formatError, formatSuccess } from '../utils/response'
-import { enrichMetadata } from '../workers/metadata-enrichment'
+import { enrichDomainMetadata, enrichMetadata } from '../workers/metadata-enrichment'
 
 /**
  * Query parameter schema for clip listing
@@ -56,7 +57,9 @@ const UrlEntryClipsQuerySchema = z.object({
 const CreateClipSchema = z.object({
   attestationId: z.string().min(1),
   url: z.string().url(),
-  comment: z.string().optional()
+  comment: z.string().optional(),
+  tags: z.string().optional(),
+  force: z.boolean().optional()
 })
 
 export const clipRoutes = new Hono<{ Bindings: CloudflareBindings }>()
@@ -75,7 +78,7 @@ export const clipRoutes = new Hono<{ Bindings: CloudflareBindings }>()
  * Authentication: Required (JWT or X-User-Address)
  */
 clipRoutes.post('/', authMiddleware, zValidator('json', CreateClipSchema), async (c) => {
-  const { attestationId, url, comment } = c.req.valid('json')
+  const { attestationId, url, comment, tags, force } = c.req.valid('json')
   const userAddress = getUserAddress(c)
 
   try {
@@ -83,29 +86,34 @@ clipRoutes.post('/', authMiddleware, zValidator('json', CreateClipSchema), async
       attestationId,
       userAddress,
       url,
-      comment
+      comment,
+      tags,
+      force
     })
+
+    // Store user tags if provided
+    if (tags) {
+      await storeUserTags(c.env.DB, userAddress, tags)
+    }
 
     // Trigger background metadata enrichment
     try {
-      // Get domain_hash from url_entries
-      const urlEntry = await c.env.DB.prepare('SELECT domain_hash FROM url_entries WHERE url_hash = ?')
-        .bind(clip.url_hash)
-        .first<{ domain_hash: string }>()
-
-      if (urlEntry) {
-        c.executionCtx.waitUntil(
-          enrichMetadata(
-            {
-              clipId: clip.id,
-              url: clip.url,
-              urlHash: clip.url_hash,
-              domainHash: urlEntry.domain_hash
-            },
-            c.env.DB,
-            c.env.AI
-          )
+      // Trigger URL metadata enrichment
+      c.executionCtx.waitUntil(
+        enrichMetadata(
+          {
+            clipId: clip.id,
+            url: clip.url,
+            urlHash: clip.url_hash,
+            domainHash: clip.domainHash
+          },
+          c.env.DB
         )
+      )
+
+      // If this is a new domain, also trigger domain metadata enrichment
+      if (clip.isNewDomain) {
+        c.executionCtx.waitUntil(enrichDomainMetadata(clip.domain, clip.domainHash, c.env.DB))
       }
     } catch {
       // ExecutionContext not available (test environment)

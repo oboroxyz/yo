@@ -5,8 +5,7 @@
  * Uses ExecutionContext.waitUntil() for non-blocking execution.
  */
 
-import type { Ai, D1Database } from '@cloudflare/workers-types'
-import { processTags } from './tag-processing'
+import type { D1Database } from '@cloudflare/workers-types'
 
 /**
  * Metadata enrichment job parameters
@@ -201,7 +200,7 @@ async function fetchUrlContent(
  */
 async function storeMetadata(
   db: D1Database,
-  clipId: string,
+  _clipId: string,
   urlHash: string,
   metadata: ParsedMetadata,
   fetchStatus: 'completed' | 'failed'
@@ -272,6 +271,70 @@ async function updateDomainMetadata(
 }
 
 /**
+ * Enrich domain metadata by fetching domain homepage
+ *
+ * Fetches the domain homepage (e.g., https://example.com) and extracts:
+ * - title (site name)
+ * - description (site description)
+ * - icon (apple-touch-icon or high-res icon)
+ * - favicon (site favicon)
+ *
+ * This is called when a domain is first created to populate domain-level metadata.
+ */
+export async function enrichDomainMetadata(
+  domain: string,
+  domainHash: string,
+  db: D1Database
+): Promise<void> {
+  try {
+    console.log(`[DomainEnrichment] Starting for domain ${domain}`)
+
+    // Construct domain homepage URL
+    const domainUrl = `https://${domain}`
+
+    // Validate protocol
+    if (!isValidProtocol(domainUrl)) {
+      console.error(`[DomainEnrichment] Invalid protocol: ${domainUrl}`)
+      return
+    }
+
+    // Fetch domain homepage content
+    const html = await fetchUrlContent(domainUrl)
+
+    // Parse metadata from HTML
+    const metadata = parseMetadata(html, domainUrl)
+
+    // Update domain table with metadata
+    await db
+      .prepare(
+        `
+        UPDATE url_domains
+        SET title = COALESCE(title, ?),
+            description = COALESCE(description, ?),
+            icon = COALESCE(icon, ?),
+            favicon = COALESCE(favicon, ?),
+            image = COALESCE(image, ?)
+        WHERE domain_hash = ?
+      `
+      )
+      .bind(
+        metadata.ogTitle || metadata.title,
+        metadata.ogDescription || metadata.description,
+        metadata.icon,
+        metadata.favicon,
+        metadata.ogImage,
+        domainHash
+      )
+      .run()
+
+    console.log(`[DomainEnrichment] Completed for domain ${domain}`)
+  } catch (error) {
+    console.error(`[DomainEnrichment] Failed for domain ${domain}:`, error)
+    // Don't throw - domain enrichment is optional and shouldn't block clip creation
+  }
+}
+
+/**
  * Update fetch status only (for failures)
  *
  * Updates url_entries table using url_hash as key.
@@ -297,7 +360,7 @@ async function updateFetchStatus(db: D1Database, urlHash: string, fetchStatus: '
  * Called via ctx.waitUntil() from webhook handler for non-blocking execution.
  * Fetches URL content, parses metadata, and stores in database.
  */
-export async function enrichMetadata(job: MetadataEnrichmentJob, db: D1Database, ai: Ai): Promise<void> {
+export async function enrichMetadata(job: MetadataEnrichmentJob, db: D1Database): Promise<void> {
   try {
     console.log(`[MetadataEnrichment] Starting for clip ${job.clipId}`)
 
@@ -321,19 +384,6 @@ export async function enrichMetadata(job: MetadataEnrichmentJob, db: D1Database,
     await updateDomainMetadata(db, job.domainHash, metadata.favicon, metadata.icon)
 
     console.log(`[MetadataEnrichment] Completed for clip ${job.clipId}`)
-
-    // Process tags inline (task 12)
-    await processTags(
-      {
-        clipId: job.clipId,
-        title: metadata.ogTitle || metadata.title,
-        description: metadata.ogDescription || metadata.description,
-        keywords: [], // Will be extracted from title/description
-        userTags: [] // No user tags from metadata enrichment
-      },
-      db,
-      ai
-    )
   } catch (error) {
     console.error(`[MetadataEnrichment] Failed for clip ${job.clipId}:`, error)
 

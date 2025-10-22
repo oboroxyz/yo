@@ -63,7 +63,8 @@ webhookRoutes.post('/eas', zValidator('json', EASWebhookSchema), async (c) => {
       attestationId: payload.attestationId,
       userAddress: payload.attester,
       url: payload.data.url,
-      comment: payload.data.comment
+      comment: payload.data.comment,
+      tags: payload.data.tags
     })
 
     console.log(`Created clip ${clip.id} from attestation ${payload.attestationId}`)
@@ -83,7 +84,8 @@ webhookRoutes.post('/eas', zValidator('json', EASWebhookSchema), async (c) => {
               clipId: clip.id,
               url: clip.url,
               urlHash: clip.url_hash,
-              domainHash: urlEntry.domain_hash
+              domainHash: urlEntry.domain_hash,
+              tags: clip.tags || undefined
             },
             c.env.DB,
             c.env.AI

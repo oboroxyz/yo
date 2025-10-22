@@ -7,6 +7,7 @@ import { clipRoutes } from './routes/clips'
 import { collectionRoutes } from './routes/collections'
 import { domainRoutes } from './routes/domains'
 import { healthRoutes } from './routes/health'
+import { tagRoutes } from './routes/tags'
 import { webhookRoutes } from './routes/webhook'
 import type { CloudflareBindings } from './types/env'
 
@@ -62,5 +63,10 @@ app.route('/api/domains', domainRoutes)
  * Collection API routes
  */
 app.route('/api/collections', collectionRoutes)
+
+/**
+ * Tag API routes
+ */
+app.route('/api/tags', tagRoutes)
 
 export default app

@@ -34,12 +34,12 @@
   "ai": {
     "binding": "AI"
   },
-    "env": {
+  "env": {
     "production": {
       "vars": {
         "ENVIRONMENT": "production",
         "EAS_GRAPHQL_URL": "https://base.easscan.org/graphql",
-        "CLIP_SCHEMA_ID": ""
+        "CLIP_SCHEMA_ID": "0x"
       }
     }
   },

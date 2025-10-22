@@ -22,6 +22,8 @@ export interface CreateClipInput {
   userAddress: string
   url: string
   comment?: string
+  tags?: string
+  force?: boolean
 }
 
 /**
@@ -35,8 +37,18 @@ export interface Clip {
   url_hash: string
   canonical_url: string
   comment: string | null
+  tags: string | null
   created_at: string
   updated_at: string
+}
+
+/**
+ * Clip creation result with metadata about created entities
+ */
+export interface CreateClipResult extends Clip {
+  isNewDomain: boolean
+  domain: string
+  domainHash: string
 }
 
 /**
@@ -64,8 +76,6 @@ export interface ClipMetadata {
   description: string | null
   image: string | null
   favicon: string | null
-  siteName: string | null
-  tags: string[] | null
   fetchStatus: 'pending' | 'completed' | 'failed'
   lastFetchedAt: string | null
 }
@@ -108,10 +118,10 @@ function generateUUID(): string {
  *
  * @param db - D1 database instance
  * @param input - Clip creation data
- * @returns Created clip record
+ * @returns Created clip record with domain metadata
  * @throws Error if validation fails or duplicate attestation ID
  */
-export async function createClip(db: D1Database, input: CreateClipInput): Promise<Clip> {
+export async function createClip(db: D1Database, input: CreateClipInput): Promise<CreateClipResult> {
   // Validate input
   if (!isValidEthereumAddress(input.userAddress)) {
     throw new Error('Invalid Ethereum address format')
@@ -133,6 +143,7 @@ export async function createClip(db: D1Database, input: CreateClipInput): Promis
 
   const clipId = generateUUID()
   const now = new Date().toISOString()
+  let isNewDomain = false
 
   try {
     // Check if domain exists
@@ -141,30 +152,61 @@ export async function createClip(db: D1Database, input: CreateClipInput): Promis
       .bind(domainHash)
       .first<{ id: string; domain_hash: string }>()
 
+    // Track if this is a new domain
+    isNewDomain = !existingDomain
+
     // Check if URL entry exists
     const existingUrlEntry = await db
       .prepare('SELECT id, url_hash FROM url_entries WHERE url_hash = ?')
       .bind(urlHash)
       .first<{ id: string; url_hash: string }>()
 
-    // Insert clip
-    await db
-      .prepare(
-        `INSERT INTO clips (id, attestation_id, user_address, url, url_hash, canonical_url, comment, created_at, updated_at)
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`
-      )
-      .bind(
-        clipId,
-        input.attestationId,
-        input.userAddress,
-        input.url,
-        urlHash,
-        normalizedUrl,
-        input.comment || null,
-        now,
-        now
-      )
-      .run()
+    // Check if clip with this attestation ID already exists
+    const existingClip = await db
+      .prepare('SELECT * FROM clips WHERE attestation_id = ?')
+      .bind(input.attestationId)
+      .first<Clip>()
+
+    // Handle force update or insert
+    if (existingClip && input.force) {
+      // Force update: update existing clip
+      await db
+        .prepare(
+          `UPDATE clips
+           SET url = ?, url_hash = ?, canonical_url = ?, comment = ?, tags = ?, updated_at = ?
+           WHERE attestation_id = ?`
+        )
+        .bind(
+          input.url,
+          urlHash,
+          normalizedUrl,
+          input.comment || null,
+          input.tags || null,
+          now,
+          input.attestationId
+        )
+        .run()
+    } else {
+      // Insert new clip
+      await db
+        .prepare(
+          `INSERT INTO clips (id, attestation_id, user_address, url, url_hash, canonical_url, comment, tags, created_at, updated_at)
+           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
+        )
+        .bind(
+          clipId,
+          input.attestationId,
+          input.userAddress,
+          input.url,
+          urlHash,
+          normalizedUrl,
+          input.comment || null,
+          input.tags || null,
+          now,
+          now
+        )
+        .run()
+    }
 
     // Handle domain creation/update
     if (existingDomain) {
@@ -215,17 +257,21 @@ export async function createClip(db: D1Database, input: CreateClipInput): Promis
         .run()
     }
 
-    // Return created clip
+    // Return created or updated clip with domain metadata
     return {
-      id: clipId,
+      id: existingClip && input.force ? existingClip.id : clipId,
       attestation_id: input.attestationId,
       user_address: input.userAddress,
       url: input.url,
       url_hash: urlHash,
       canonical_url: normalizedUrl,
       comment: input.comment || null,
-      created_at: now,
-      updated_at: now
+      tags: input.tags || null,
+      created_at: existingClip && input.force ? existingClip.created_at : now,
+      updated_at: now,
+      isNewDomain,
+      domain,
+      domainHash
     }
   } catch (error) {
     // Check for duplicate attestation ID
@@ -233,6 +279,39 @@ export async function createClip(db: D1Database, input: CreateClipInput): Promis
       throw new Error('Clip with this attestation ID already exists')
     }
     throw error
+  }
+}
+
+/**
+ * Store user tags in user_tags table
+ *
+ * Updates usage count and last_used_at if tag already exists for user,
+ * otherwise creates a new entry.
+ *
+ * @param db - D1 database instance
+ * @param userAddress - User's Ethereum address
+ * @param tags - Comma-separated tags string
+ */
+export async function storeUserTags(db: D1Database, userAddress: string, tags: string): Promise<void> {
+  // Parse comma-separated tags and normalize
+  const tagList = tags
+    .split(',')
+    .map((tag) => tag.trim().toLowerCase())
+    .filter((tag) => tag.length > 0)
+
+  // Store each tag with upsert logic
+  for (const tag of tagList) {
+    await db
+      .prepare(
+        `INSERT INTO user_tags (user_address, tag, usage_count, last_used_at, created_at)
+         VALUES (?, ?, 1, datetime('now'), datetime('now'))
+         ON CONFLICT (user_address, tag)
+         DO UPDATE SET
+           usage_count = usage_count + 1,
+           last_used_at = datetime('now')`
+      )
+      .bind(userAddress, tag)
+      .run()
   }
 }
 
@@ -372,8 +451,6 @@ async function getClipMetadata(db: D1Database, attestationId: string): Promise<C
     description: result.description,
     image: result.og_image,
     favicon: result.favicon,
-    siteName: null, // site_name not in new schema
-    tags: null, // tags moved to separate table
     fetchStatus: result.fetch_status,
     lastFetchedAt: result.last_fetched_at
   }

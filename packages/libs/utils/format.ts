@@ -1,3 +1,5 @@
+export const shortAddr = (address: string, pre = 6, post = 4) => `${address.slice(0, pre)}...${address.slice(-post)}`;
+
 export function formatTimestamp(timestamp: number): string {
   const date = new Date(timestamp * 1000) // Convert from Unix timestamp
   const now = new Date()
@@ -39,7 +41,7 @@ export function formatTimestamp(timestamp: number): string {
  * Example: https://www.basebatches.xyz/aaaaa.html -> basebatches.xyz
  */
 export function extractDomainRegex(url: string): string {
-  const match = url.match(/^(?:https?:\/\/)?(?:www\.)?([^\/]+)/);
+  const match = url.match(/^(?:https?:\/\/)?(?:www\.)?([^/]+)/);
   return match ? match[1] : url;
 }
 

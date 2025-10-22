@@ -12,6 +12,7 @@ export const clips = sqliteTable('clips', {
   urlHash: text('url_hash').notNull(),
   canonicalUrl: text('canonical_url'),
   comment: text('comment'),
+  tags: text('tags'),
   createdAt: text('created_at').default("datetime('now')"),
   updatedAt: text('updated_at').default("datetime('now')")
 })
@@ -63,6 +64,7 @@ export const urlDomains = sqliteTable('url_domains', {
   title: text('title'),
   icon: text('icon'),
   favicon: text('favicon'),
+  image: text('image'),
   description: text('description'),
 
   // Aggregation data
@@ -147,7 +149,20 @@ export const collectionClips = sqliteTable('collection_clips', {
 })
 
 /**
- * Tags
+ * User Tags
+ * Per-user tag history for personalized suggestions
+ */
+export const userTags = sqliteTable('user_tags', {
+  id: integer('id', { mode: 'number' }).primaryKey({ autoIncrement: true }),
+  userAddress: text('user_address').notNull(),
+  tag: text('tag').notNull(),
+  usageCount: integer('usage_count').default(1),
+  lastUsedAt: text('last_used_at').default("datetime('now')"),
+  createdAt: text('created_at').default("datetime('now')")
+})
+
+/**
+ * Tags (Deprecated - kept for backward compatibility)
  * Tag definitions with usage tracking
  */
 export const tags = sqliteTable('tags', {
@@ -158,8 +173,8 @@ export const tags = sqliteTable('tags', {
 })
 
 /**
- * Clip tags - many-to-many relationship
- * Links tags to clips with source tracking
+ * Clip tags (Deprecated - kept for backward compatibility)
+ * Many-to-many relationship - links tags to clips with source tracking
  */
 export const clipTags = sqliteTable('clip_tags', {
   clipId: text('clip_id')
