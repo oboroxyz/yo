@@ -26,6 +26,10 @@ CREATE TABLE url_entries (
   url_hash TEXT UNIQUE NOT NULL,
   normalized_url TEXT NOT NULL,
 
+  -- Domain reference
+  domain TEXT NOT NULL,
+  domain_hash TEXT NOT NULL,
+
   -- Metadata
   title TEXT,
   og_title TEXT,
@@ -47,6 +51,31 @@ CREATE TABLE url_entries (
 );
 
 CREATE INDEX idx_url_entries_hash ON url_entries(url_hash);
+CREATE INDEX idx_url_entries_domain ON url_entries(domain_hash);
+
+-- URL Domains (aggregated data per domain)
+CREATE TABLE url_domains (
+  id TEXT PRIMARY KEY,
+  domain TEXT UNIQUE NOT NULL,
+  domain_hash TEXT UNIQUE NOT NULL,
+
+  -- Metadata
+  title TEXT,
+  icon TEXT,
+  description TEXT,
+
+  -- Aggregation data
+  total_clips INTEGER DEFAULT 0,
+  total_urls INTEGER DEFAULT 0,
+  first_clipped_at TEXT,
+  last_clipped_at TEXT,
+
+  created_at TEXT DEFAULT (datetime('now')),
+  updated_at TEXT DEFAULT (datetime('now'))
+);
+
+CREATE INDEX idx_url_domains_hash ON url_domains(domain_hash);
+CREATE INDEX idx_url_domains_domain ON url_domains(domain);
 
 -- User profiles
 CREATE TABLE user_profiles (

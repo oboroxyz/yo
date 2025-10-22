@@ -26,6 +26,10 @@ export const urlEntries = sqliteTable('url_entries', {
   urlHash: text('url_hash').notNull().unique(),
   normalizedUrl: text('normalized_url').notNull(),
 
+  // Domain reference
+  domain: text('domain').notNull(),
+  domainHash: text('domain_hash').notNull(),
+
   // Metadata
   title: text('title'),
   ogTitle: text('og_title'),
@@ -44,6 +48,30 @@ export const urlEntries = sqliteTable('url_entries', {
   totalClips: integer('total_clips').default(0),
   firstClippedAt: text('first_clipped_at'),
   lastClippedAt: text('last_clipped_at')
+})
+
+/**
+ * URL Domains - aggregated data per domain
+ * Stores domain-level metadata and statistics
+ */
+export const urlDomains = sqliteTable('url_domains', {
+  id: text('id').primaryKey(),
+  domain: text('domain').notNull().unique(),
+  domainHash: text('domain_hash').notNull().unique(),
+
+  // Metadata
+  title: text('title'),
+  icon: text('icon'),
+  description: text('description'),
+
+  // Aggregation data
+  totalClips: integer('total_clips').default(0),
+  totalUrls: integer('total_urls').default(0),
+  firstClippedAt: text('first_clipped_at'),
+  lastClippedAt: text('last_clipped_at'),
+
+  createdAt: text('created_at').default("datetime('now')"),
+  updatedAt: text('updated_at').default("datetime('now')")
 })
 
 /**

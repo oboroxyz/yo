@@ -11,7 +11,7 @@
 
 import type { Attestation } from '@yo-box/libs/utils/queries'
 import { getAttestationById, getAttestationsByAttester } from './eas-graphql'
-import { generateUrlHash } from './url-hash'
+import { extractDomain, generateDomainHash, generateUrlHash } from './url-hash'
 import { normalizeUrl } from './url-normalization'
 
 /**
@@ -58,6 +58,8 @@ export interface UrlClipsOptions extends PaginationOptions {
  * Clip metadata from backend DB (optional enrichment)
  */
 export interface ClipMetadata {
+  domain: string | null
+  domainHash: string | null
   title: string | null
   description: string | null
   image: string | null
@@ -117,10 +119,14 @@ export async function createClip(db: D1Database, input: CreateClipInput): Promis
 
   let normalizedUrl: string
   let urlHash: string
+  let domain: string
+  let domainHash: string
 
   try {
     normalizedUrl = normalizeUrl(input.url)
     urlHash = await generateUrlHash(input.url)
+    domain = extractDomain(input.url)
+    domainHash = await generateDomainHash(domain)
   } catch (_error) {
     throw new Error('Invalid URL')
   }
@@ -129,6 +135,12 @@ export async function createClip(db: D1Database, input: CreateClipInput): Promis
   const now = new Date().toISOString()
 
   try {
+    // Check if domain exists
+    const existingDomain = await db
+      .prepare('SELECT id, domain_hash FROM url_domains WHERE domain_hash = ?')
+      .bind(domainHash)
+      .first<{ id: string; domain_hash: string }>()
+
     // Check if URL entry exists
     const existingUrlEntry = await db
       .prepare('SELECT id, url_hash FROM url_entries WHERE url_hash = ?')
@@ -154,6 +166,33 @@ export async function createClip(db: D1Database, input: CreateClipInput): Promis
       )
       .run()
 
+    // Handle domain creation/update
+    if (existingDomain) {
+      // Update existing domain: increment clip count, update last_clipped_at
+      // If this is a new URL for this domain, also increment url count
+      await db
+        .prepare(
+          `UPDATE url_domains
+           SET total_clips = total_clips + 1,
+               ${!existingUrlEntry ? 'total_urls = total_urls + 1,' : ''}
+               last_clipped_at = ?
+           WHERE id = ?`
+        )
+        .bind(now, existingDomain.id)
+        .run()
+    } else {
+      // Create new domain
+      const domainId = generateUUID()
+      await db
+        .prepare(
+          `INSERT INTO url_domains (id, domain, domain_hash, total_clips, total_urls, first_clipped_at, last_clipped_at, created_at, updated_at)
+           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`
+        )
+        .bind(domainId, domain, domainHash, 1, 1, now, now, now, now)
+        .run()
+    }
+
+    // Handle URL entry creation/update
     if (existingUrlEntry) {
       // Update existing URL entry: increment count, update last_clipped_at
       await db
@@ -169,10 +208,10 @@ export async function createClip(db: D1Database, input: CreateClipInput): Promis
       const urlEntryId = generateUUID()
       await db
         .prepare(
-          `INSERT INTO url_entries (id, url, url_hash, normalized_url, fetch_status, total_clips, first_clipped_at, last_clipped_at)
-           VALUES (?, ?, ?, ?, 'pending', ?, ?, ?)`
+          `INSERT INTO url_entries (id, url, url_hash, normalized_url, domain, domain_hash, fetch_status, total_clips, first_clipped_at, last_clipped_at)
+           VALUES (?, ?, ?, ?, ?, ?, 'pending', ?, ?, ?)`
         )
-        .bind(urlEntryId, input.url, urlHash, normalizedUrl, 1, now, now)
+        .bind(urlEntryId, input.url, urlHash, normalizedUrl, domain, domainHash, 1, now, now)
         .run()
     }
 
@@ -305,13 +344,15 @@ function attestationToClipData(
 async function getClipMetadata(db: D1Database, attestationId: string): Promise<ClipMetadata | null> {
   const result = await db
     .prepare(
-      `SELECT ue.title, ue.description, ue.og_image, ue.favicon, ue.fetch_status, ue.last_fetched_at
+      `SELECT ue.domain, ue.domain_hash, ue.title, ue.description, ue.og_image, ue.favicon, ue.fetch_status, ue.last_fetched_at
        FROM url_entries ue
        JOIN clips c ON ue.url_hash = c.url_hash
        WHERE c.attestation_id = ?`
     )
     .bind(attestationId)
     .first<{
+      domain: string
+      domain_hash: string
       title: string | null
       description: string | null
       og_image: string | null
@@ -325,6 +366,8 @@ async function getClipMetadata(db: D1Database, attestationId: string): Promise<C
   }
 
   return {
+    domain: result.domain,
+    domainHash: result.domain_hash,
     title: result.title,
     description: result.description,
     image: result.og_image,

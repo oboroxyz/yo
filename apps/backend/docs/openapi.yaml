@@ -26,7 +26,7 @@ info:
   version: 1.0.0
   contact:
     name: yo! API Support
-    url: https://yo.xyz
+    url: https://api.yo.box
   license:
     name: MIT
 
@@ -45,6 +45,8 @@ tags:
     description: EAS webhook integration endpoints
   - name: Clips
     description: Clip management and retrieval
+  - name: Domains
+    description: Domain statistics and URL listing
   - name: Collections
     description: Collection management endpoints
 
@@ -207,16 +209,14 @@ paths:
       summary: Get clips by user address or attestation ID
       description: |
         Get clips using one of two modes:
-        - By userAddress: Returns a paginated list of clips for a specific user (requires auth)
-        - By attestationId: Returns a single clip by EAS attestation ID (public, no auth required)
+        - By userAddress: Returns a paginated list of clips for a specific user (public endpoint)
+        - By attestationId: Returns a single clip by EAS attestation ID (public endpoint)
 
         Note: Must provide either userAddress OR attestationId, but not both.
       tags: [Clips]
       operationId: getClips
       security:
-        - BearerAuth: []
-        - DevAddressHeader: []
-        - {} # Public when using attestationId
+        - {} # Public endpoint
       parameters:
         - name: userAddress
           in: query
@@ -333,6 +333,96 @@ paths:
                           $ref: '#/components/schemas/ClipWithUser'
         '404':
           $ref: '#/components/responses/NotFound'
+
+  /api/domains/{hash}:
+    get:
+      summary: Get domain details
+      description: Get domain metadata and statistics by domain hash (public endpoint)
+      tags: [Domains]
+      operationId: getDomain
+      parameters:
+        - name: hash
+          in: path
+          required: true
+          description: 16-character hex hash of the domain
+          schema:
+            type: string
+            pattern: '^[a-f0-9]{16}$'
+            example: "abc123def456"
+      responses:
+        '200':
+          description: Domain retrieved successfully
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    $ref: '#/components/schemas/Domain'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /api/domains/{hash}/urls:
+    get:
+      summary: Get URLs for a domain
+      description: Get all URLs for a specific domain hash (public endpoint)
+      tags: [Domains]
+      operationId: getDomainUrls
+      parameters:
+        - name: hash
+          in: path
+          required: true
+          description: 16-character hex hash of the domain
+          schema:
+            type: string
+            pattern: '^[a-f0-9]{16}$'
+            example: "abc123def456"
+        - $ref: '#/components/parameters/Limit'
+        - $ref: '#/components/parameters/Offset'
+      responses:
+        '200':
+          description: URLs retrieved successfully
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/PaginatedResponse'
+                  - type: object
+                    properties:
+                      data:
+                        type: array
+                        items:
+                          $ref: '#/components/schemas/UrlEntry'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /api/domains:
+    get:
+      summary: Get popular domains
+      description: Get a list of popular domains sorted by total clips (public endpoint)
+      tags: [Domains]
+      operationId: getPopularDomains
+      parameters:
+        - $ref: '#/components/parameters/Limit'
+        - $ref: '#/components/parameters/Offset'
+      responses:
+        '200':
+          description: Domains retrieved successfully
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/PaginatedResponse'
+                  - type: object
+                    properties:
+                      data:
+                        type: array
+                        items:
+                          $ref: '#/components/schemas/Domain'
 
   /api/collections:
     post:
@@ -585,6 +675,15 @@ components:
     ClipMetadata:
       type: object
       properties:
+        domain:
+          type: string
+          nullable: true
+          example: "example.com"
+        domainHash:
+          type: string
+          pattern: '^[a-f0-9]{16}$'
+          nullable: true
+          example: "abc123def456"
         title:
           type: string
           nullable: true
@@ -743,6 +842,13 @@ components:
           type: string
           format: uri
           example: "https://example.com/article"
+        domain:
+          type: string
+          example: "example.com"
+        domainHash:
+          type: string
+          pattern: '^[a-f0-9]{16}$'
+          example: "abc123def456"
         clipCount:
           type: integer
           example: 15
@@ -799,6 +905,57 @@ components:
           format: date-time
           nullable: true
           example: "2025-01-20T10:01:00.000Z"
+
+    Domain:
+      type: object
+      properties:
+        id:
+          type: string
+          example: "cm4xyz789abc"
+        domain:
+          type: string
+          example: "example.com"
+        domainHash:
+          type: string
+          pattern: '^[a-f0-9]{16}$'
+          example: "abc123def456"
+        title:
+          type: string
+          nullable: true
+          example: "Example Website"
+        icon:
+          type: string
+          format: uri
+          nullable: true
+          example: "https://example.com/icon.png"
+        description:
+          type: string
+          nullable: true
+          example: "A popular example website"
+        totalClips:
+          type: integer
+          example: 150
+        totalUrls:
+          type: integer
+          example: 45
+        firstClippedAt:
+          type: string
+          format: date-time
+          nullable: true
+          example: "2025-01-10T10:00:00.000Z"
+        lastClippedAt:
+          type: string
+          format: date-time
+          nullable: true
+          example: "2025-01-20T14:30:00.000Z"
+        createdAt:
+          type: string
+          format: date-time
+          example: "2025-01-10T10:00:00.000Z"
+        updatedAt:
+          type: string
+          format: date-time
+          example: "2025-01-20T14:30:00.000Z"
 
     CreateCollectionRequest:
       type: object
