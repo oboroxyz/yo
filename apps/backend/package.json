@@ -10,10 +10,8 @@
     "test:watch": "vitest",
     "test:coverage": "vitest run --coverage",
     "db:create": "wrangler d1 create yo-db",
-    "db:migrate": "wrangler d1 migrations apply yo-db --local",
-    "db:migrate:remote": "wrangler d1 migrations apply yo-db",
-    "db:shell": "wrangler d1 execute yo-db --local --command='SELECT * FROM sqlite_master WHERE type=\"table\";'",
-    "kv:create": "wrangler kv:namespace create KV",
+    "db:migrate": "wrangler d1 migrations apply yo-db --remote --preview",
+    "db:migrate:production": "wrangler d1 migrations apply yo-db --remote",
     "lint": "biome check .",
     "lint:fix": "biome check --write ."
   },

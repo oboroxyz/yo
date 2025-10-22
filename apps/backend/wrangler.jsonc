@@ -10,15 +10,15 @@
     {
       "binding": "DB",
       "database_name": "yo-db",
-      "database_id": "REPLACE_WITH_YOUR_REMOTE_D1_DATABASE_ID",
-      "preview_database_id": "local"
+      "database_id": "4fb7c2c3-1cbe-44db-bb49-6c75d415792d",
+      "preview_database_id": "da001010-35cd-40c3-a9b2-fadcb5c118d7"
     }
   ],
   "kv_namespaces": [
     {
       "binding": "KV",
-      "id": "REPLACE_WITH_YOUR_REMOTE_KV_NAMESPACE_ID",
-      "preview_id": "local"
+      "id": "04fb2e351c8d4388b33fc0d18f726391",
+      "preview_id": "8207cfe948244920908aeb9e11c9c5ef"
     }
   ],
   "ai": {
