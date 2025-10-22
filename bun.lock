@@ -16,7 +16,9 @@
       "name": "@yo-box/backend",
       "dependencies": {
         "@hono/zod-validator": "^0.7.4",
+        "@yo-box/libs": "workspace:*",
         "drizzle-orm": "^0.44.6",
+        "graphql-request": "^7.3.1",
         "hono": "^4.10.1",
         "viem": "^2.38.3",
         "zod": "^4.1.12",
