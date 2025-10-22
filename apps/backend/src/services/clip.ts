@@ -89,7 +89,7 @@ export interface HybridClip {
   attester: string
   url: string
   comment: string | null
-  tags: string | null
+  tags: string[] | null
   createdAt: number
   revoked: boolean
 
@@ -490,12 +490,15 @@ function toHybridClip(
 ): HybridClip {
   const { url, comment, tags } = attestationToClipData(attestation)
 
+  // Convert comma-separated tags string to array
+  const tagsArray = tags ? tags.split(',').map(tag => tag.trim()).filter(tag => tag.length > 0) : null
+
   return {
     attestationId: attestation.id,
     attester: attestation.attester,
     url,
     comment,
-    tags,
+    tags: tagsArray,
     createdAt: attestation.timeCreated,
     revoked: attestation.revoked,
     ...(metadata && { meta: metadata })

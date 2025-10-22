@@ -9,6 +9,8 @@
     "test": "vitest run",
     "test:watch": "vitest",
     "test:coverage": "vitest run --coverage",
+    "db:exec": "wrangler d1 execute yo-db --remote --preview",
+    "db:exec:production": "wrangler d1 execute yo-db --remote",
     "db:migrate": "wrangler d1 migrations apply yo-db --remote --preview",
     "db:migrate:production": "wrangler d1 migrations apply yo-db --remote",
     "db:update:clips": "bun scripts/update-clips.ts",
