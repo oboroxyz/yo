@@ -1,127 +1,146 @@
-import { useEthersSigner } from "@/hooks/useEthersSigner";
-import { zodResolver } from "@hookform/resolvers/zod";
-import { ChatTextIcon, PlusIcon, ShareNetworkIcon, TagSimpleIcon, XIcon } from "@phosphor-icons/react";
-import { toastManager } from "@yo-box/extension/components/ui/Toast";
-import { attestClip } from "@yo-box/libs/utils/eas";
-import { formatClipCast, openWarpcastComposer } from "@yo-box/libs/utils/farcaster";
-import { type KeyboardEvent, useEffect, useState } from "react";
-import { useForm } from "react-hook-form";
-import { baseSepolia } from "viem/chains";
-import { browser } from "wxt/browser";
-import { z } from "zod";
+import { toastManager } from '@/components/ui/Toast'
+import { useEthersSigner } from '@/hooks/useEthersSigner'
+import { createClip as createClipBackend } from '@/lib/api'
+import { zodResolver } from '@hookform/resolvers/zod'
+import { ChatTextIcon, PlusIcon, ShareNetworkIcon, TagSimpleIcon, XIcon } from '@phosphor-icons/react'
+import { attestClip } from '@yo-box/libs/utils/eas'
+import { formatClipCast, openWarpcastComposer } from '@yo-box/libs/utils/farcaster'
+import { type KeyboardEvent, useEffect, useState } from 'react'
+import { useForm } from 'react-hook-form'
+import { baseSepolia } from 'viem/chains'
+import { useAccount } from 'wagmi'
+import { browser } from 'wxt/browser'
+import { z } from 'zod'
 
 export default function ClipForm() {
   const schema = z.object({
     url: z.string().min(1),
     comment: z.string().max(256).optional(),
     tags: z.string().max(256).optional(),
-    postToFarcaster: z.boolean().optional(),
-  });
-  type Schema = z.infer<typeof schema>;
+    postToFarcaster: z.boolean().optional()
+  })
+  type Schema = z.infer<typeof schema>
 
   const {
     register,
     handleSubmit,
     setValue,
     watch,
-    formState: { errors },
+    formState: { errors }
   } = useForm<Schema>({
-    resolver: zodResolver(schema),
-  });
+    resolver: zodResolver(schema)
+  })
 
-  const signer = useEthersSigner({ chainId: baseSepolia.id });
+  const signer = useEthersSigner({ chainId: baseSepolia.id })
+  const { address } = useAccount()
 
   // State for managing tags as an array
-  const [tags, setTags] = useState<string[]>([]);
-  const [tagInput, setTagInput] = useState("");
+  const [tags, setTags] = useState<string[]>([])
+  const [tagInput, setTagInput] = useState('')
 
   useEffect(() => {
     browser.tabs.query({ active: true, currentWindow: true }).then((tabs) => {
-      setValue("url", tabs?.[0]?.url ?? "");
-    });
-  }, [setValue]);
+      setValue('url', tabs?.[0]?.url ?? '')
+    })
+  }, [setValue])
 
   // Update hidden tags field when tags array changes
   useEffect(() => {
-    setValue("tags", tags.join(","));
-  }, [tags, setValue]);
+    setValue('tags', tags.join(','))
+  }, [tags, setValue])
 
   const addTag = () => {
-    const trimmedTag = tagInput.trim();
+    const trimmedTag = tagInput.trim()
     if (trimmedTag && !tags.includes(trimmedTag) && tags.length < 5) {
-      setTags([...tags, trimmedTag]);
-      setTagInput("");
+      setTags([...tags, trimmedTag])
+      setTagInput('')
     }
-  };
+  }
 
   const removeTag = (tagToRemove: string) => {
-    setTags(tags.filter(tag => tag !== tagToRemove));
-  };
+    setTags(tags.filter((tag) => tag !== tagToRemove))
+  }
 
   const handleTagKeyPress = (e: KeyboardEvent<HTMLInputElement>) => {
-    if (e.key === "Enter") {
-      e.preventDefault();
-      addTag();
-    } else if (e.key === "," && tagInput.trim()) {
-      e.preventDefault();
-      addTag();
+    if (e.key === 'Enter') {
+      e.preventDefault()
+      addTag()
+    } else if (e.key === ',' && tagInput.trim()) {
+      e.preventDefault()
+      addTag()
     }
-  };
+  }
 
   const onSubmit = async (data: Schema) => {
     try {
-      if (signer && data?.url) {
-        const attestId = await attestClip(
-          signer,
-          data.url,
-          data?.comment ?? "",
-          data?.tags ?? "",
-        );
-        console.log("attestId---", attestId);
-
-        // Post to Farcaster if checkbox is checked
-        if (data.postToFarcaster && attestId) {
-          // Use the EAS attestation UID in the embed URL
-          const embedUrl = `${window.location.origin.replace("extension", "web")}/p/${attestId}`;
-
-          const castText = formatClipCast(data.url, data.comment, data.tags);
-
-          // Open Warpcast composer with the Mini App embed URL pointing to the attestation
-          openWarpcastComposer(castText, embedUrl);
-
-          toastManager.add({
-            title: "📢 POSTING",
-            description: "Opening Warpcast to share your clip attestation",
-          });
-        }
+      if (!signer || !data?.url) {
+        throw new Error('Signer or URL not available')
       }
+
+      if (!address) {
+        throw new Error('Wallet not connected')
+      }
+
+      // Step 1: Create on-chain attestation
+      const attestId = await attestClip(signer, data.url, data?.comment ?? '', data?.tags ?? '')
+      console.log('attestId---', attestId)
+
+      // Step 2: Create clip in backend
+      try {
+        await createClipBackend(address as string, {
+          attestationId: attestId,
+          url: data.url,
+          comment: data?.comment ?? undefined
+        })
+        console.log('Clip created in backend')
+      } catch (backendError) {
+        // Log backend error but don't fail the whole operation
+        console.error('Failed to create clip in backend:', backendError)
+        toastManager.add({
+          title: '⚠️ WARNING',
+          description: 'On-chain attestation created but backend sync failed'
+        })
+      }
+
+      // Post to Farcaster if checkbox is checked
+      if (data.postToFarcaster && attestId) {
+        // Use the EAS attestation UID in the embed URL
+        const embedUrl = `${window.location.origin.replace('extension', 'web')}/p/${attestId}`
+
+        const castText = formatClipCast(data.url, data.comment, data.tags)
+
+        // Open Warpcast composer with the Mini App embed URL pointing to the attestation
+        openWarpcastComposer(castText, embedUrl)
+
+        toastManager.add({
+          title: '📢 POSTING',
+          description: 'Opening Warpcast to share your clip attestation'
+        })
+      }
+
       toastManager.add({
-        title: "✅ ADDED",
-        description: `Added - ${data.url}`,
-      });
+        title: '✅ ADDED',
+        description: `Added - ${data.url}`
+      })
     } catch (error) {
       toastManager.add({
-        title: "⚠️ FAILED",
-        description: error instanceof Error ? error.message : "Unknown error",
-      });
+        title: '⚠️ FAILED',
+        description: error instanceof Error ? error.message : 'Unknown error'
+      })
     }
-  };
+  }
 
   return (
     <form className="form-inline p-4" onSubmit={handleSubmit(onSubmit)}>
-      <input type="hidden" {...register("url")} />
+      <input type="hidden" {...register('url')} />
       <div>
         <label htmlFor="comment">
           <ChatTextIcon size={16} weight="bold" className="mt-1" />
         </label>
-        <textarea
-          className="w-full resize-none"
-          placeholder="Add comment here"
-          {...register("comment")}
-        />
+        <textarea className="w-full resize-none" placeholder="Add comment here" {...register('comment')} />
       </div>
       <div>
-        <input type="hidden" {...register("tags")} />
+        <input type="hidden" {...register('tags')} />
         <label htmlFor="tagInput" className="mb-2 flex items-center gap-2">
           <TagSimpleIcon size={16} weight="bold" />
           <span className="font-medium text-sm">Tags</span>
@@ -171,32 +190,22 @@ export default function ClipForm() {
             Add
           </button>
         </div>
-        <p className="mt-1 text-gray-500 text-xs">
-          Press Enter or comma to add tags. Max 5 tags.
-        </p>
+        <p className="mt-1 text-gray-500 text-xs">Press Enter or comma to add tags. Max 5 tags.</p>
       </div>
       <div className="flex items-center gap-2">
         <label htmlFor="postToFarcaster" className="flex cursor-pointer items-center gap-2">
           {/** biome-ignore lint/correctness/useUniqueElementIds: ok */}
-          <input
-            type="checkbox"
-            id="postToFarcaster"
-            {...register("postToFarcaster")}
-            className="h-4 w-4"
-          />
+          <input type="checkbox" id="postToFarcaster" {...register('postToFarcaster')} className="h-4 w-4" />
           <span className="flex items-center gap-1 text-sm">
             <ShareNetworkIcon size={16} weight="bold" />
             Post to Farcaster
           </span>
         </label>
       </div>
-      <button
-        type="submit"
-        className="btn-main justify-between font-bold uppercase"
-      >
+      <button type="submit" className="btn-main justify-between font-bold uppercase">
         <span>Add</span>
         <PlusIcon size={16} weight="bold" />
       </button>
     </form>
-  );
+  )
 }

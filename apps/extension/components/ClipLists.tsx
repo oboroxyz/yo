@@ -56,7 +56,7 @@ export default function ClipLists({
                     </span>
                   ))}
               </span> */}
-              <span className="flex gap-1.5 px-0.5 text-moderate text-xs">
+              <span className="flex gap-1.5 px-0.5 text-blue-600 text-xs">
                 {!!item.dataJson?.tags &&
                   item.dataJson?.tags.split(',').map((tag: string) => (
                     <span key={tag.trim()} className="">
