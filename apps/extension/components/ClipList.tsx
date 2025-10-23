@@ -7,15 +7,29 @@ import { base } from 'viem/chains'
 export default function ClipList({ clip, variant = 'me' }: { clip: any; variant: 'url' | 'me' | 'feed' }) {
   return (
     <li key={clip.id} className="min-h-14 border-b px-3 py-2.5 leading-5">
-      {variant === 'url' && (
-        <>
-          <div className="flex items-center gap-1 py-1">
+      {variant !== 'url' && (
+        <a href={clip.url} target="_blank" rel="noreferrer" className="hover:underline">
+          <h3 className="inline-flex items-center gap-1.5 py-1 font-medium">
+            {clip.meta?.favicon && <img src={clip.meta.favicon} alt="*" className="h-4 w-4" />}
+            <span>{clip.meta?.title || clip.url}</span>
+          </h3>
+        </a>
+      )}
+      <div className="flex flex-wrap items-center gap-1 py-1">
+        {variant !== 'me' && (
+          <>
             <Avatar address={clip.attester} chain={base} className="h-4.5 w-4.5" />
             <Name address={clip.attester} chain={base} className="font-medium" />
-          </div>
-          <div>{clip.comment && <p className="pb-1">{clip.comment}</p>}</div>
-        </>
-      )}
+          </>
+        )}
+        {clip.comment && (
+          <p className="text-moderate text-sm">
+            <span className="px-0.5 text-moderate text-sm">&ldquo;</span>
+            {clip.comment}
+            <span className="px-0.5 text-moderate text-sm">&rdquo;</span>
+          </p>
+        )}
+      </div>
       <div>
         {clip.tags && clip.tags.length > 0 && (
           <div className="flex gap-1.5 px-0.5 text-blue-600 text-sm">

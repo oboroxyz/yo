@@ -6,6 +6,7 @@ import { rateLimitMiddleware } from './middleware/rate-limit'
 import { clipRoutes } from './routes/clips'
 import { collectionRoutes } from './routes/collections'
 import { domainRoutes } from './routes/domains'
+import { ensRoutes } from './routes/ens'
 import { healthRoutes } from './routes/health'
 import { tagRoutes } from './routes/tags'
 import { webhookRoutes } from './routes/webhook'
@@ -68,5 +69,10 @@ app.route('/api/collections', collectionRoutes)
  * Tag API routes
  */
 app.route('/api/tags', tagRoutes)
+
+/**
+ * ENS API routes
+ */
+app.route('/api/ens', ensRoutes)
 
 export default app
