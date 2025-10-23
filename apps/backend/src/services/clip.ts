@@ -98,6 +98,29 @@ export interface HybridClip {
 }
 
 /**
+ * Decode HTML entities
+ */
+function decodeHtmlEntities(text: string | null): string | null {
+  if (!text) return null
+
+  const entities: Record<string, string> = {
+    '&amp;': '&',
+    '&lt;': '<',
+    '&gt;': '>',
+    '&quot;': '"',
+    '&#x27;': "'",
+    '&#x2F;': '/',
+    '&#39;': "'",
+    '&apos;': "'",
+    '&#x60;': '`',
+  }
+
+  return text.replace(/&[#\w]+;/g, (match) => {
+    return entities[match] || match
+  })
+}
+
+/**
  * Validate Ethereum address format
  */
 function isValidEthereumAddress(address: string): boolean {
@@ -468,8 +491,8 @@ async function getClipMetadata(db: D1Database, attestationId: string): Promise<C
   return {
     domain: result.domain,
     domainHash: result.domain_hash,
-    title: result.title,
-    description: result.description,
+    title: decodeHtmlEntities(result.title),
+    description: decodeHtmlEntities(result.description),
     image: result.og_image,
     favicon: result.favicon,
     fetchStatus: result.fetch_status,
