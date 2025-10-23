@@ -31,6 +31,9 @@ export interface CloudflareBindings {
   // The Graph EAS GraphQL endpoint
   EAS_GRAPHQL_URL: string
 
+  // Ethereum Mainnet RPC URL for ENS resolution
+  ETHEREUM_RPC_URL: string
+
   // EAS Schema IDs (one per attestation type)
   CLIP_SCHEMA_ID: string
   // Future: PIN_SCHEMA_ID, COLLECTION_SCHEMA_ID, etc.

@@ -15,13 +15,14 @@ import {
   getHybridUserClips,
   storeUserTags
 } from '../services/clip'
+import { resolveENSAddress } from '../services/ens'
 import type { CloudflareBindings } from '../types/env'
 import { formatError, formatSuccess } from '../utils/response'
 import { enrichDomainMetadata, enrichMetadata } from '../workers/metadata-enrichment'
 
 /**
  * Query parameter schema for clip listing
- * Supports either userAddress (for listing user clips) or attestationId (for single clip)
+ * Supports either userAddress/ensName (for listing user clips) or attestationId (for single clip)
  * meta parameter controls whether to include backend metadata (default: true)
  */
 const ClipListQuerySchema = z
@@ -30,17 +31,24 @@ const ClipListQuerySchema = z
       .string()
       .regex(/^0x[a-fA-F0-9]{40}$/)
       .optional(),
+    ensName: z.string().min(1).optional(),
     attestationId: z.string().min(1).optional(),
     limit: z.coerce.number().int().min(1).max(100).default(20),
     offset: z.coerce.number().int().min(0).default(0),
     meta: z.coerce.boolean().default(true)
   })
-  .refine((data) => data.userAddress || data.attestationId, {
-    message: 'Either userAddress or attestationId must be provided'
+  .refine((data) => data.userAddress || data.ensName || data.attestationId, {
+    message: 'Either userAddress, ensName, or attestationId must be provided'
   })
-  .refine((data) => !(data.userAddress && data.attestationId), {
-    message: 'Cannot provide both userAddress and attestationId'
-  })
+  .refine(
+    (data) => {
+      const provided = [data.userAddress, data.ensName, data.attestationId].filter(Boolean)
+      return provided.length === 1
+    },
+    {
+      message: 'Only one of userAddress, ensName, or attestationId can be provided'
+    }
+  )
 
 /**
  * Query parameter schema for URL entry clips
@@ -148,17 +156,19 @@ clipRoutes.post('/', authMiddleware, zValidator('json', CreateClipSchema), async
  *
  * Returns clips based on query parameters:
  * - userAddress: List all clips for a user (with pagination)
+ * - ensName: List all clips for an ENS name (resolves to address first)
  * - attestationId: Get a single clip by attestation ID
  * - meta: Include backend metadata (default: true)
  *
  * Query parameters:
  * - userAddress (optional): Ethereum address - returns paginated list
+ * - ensName (optional): ENS name (e.g., "vitalik.eth") - returns paginated list
  * - attestationId (optional): EAS attestation ID - returns single clip
- * - limit (default 20): Number of results per page (only for userAddress)
- * - offset (default 0): Number of results to skip (only for userAddress)
+ * - limit (default 20): Number of results per page (only for userAddress/ensName)
+ * - offset (default 0): Number of results to skip (only for userAddress/ensName)
  * - meta (default true): Include backend metadata enrichment
  *
- * Note: Must provide either userAddress OR attestationId, but not both
+ * Note: Must provide exactly one of userAddress, ensName, OR attestationId
  *
  * Data Architecture:
  * - Primary: EAS GraphQL (on-chain) - Source of Truth
@@ -167,7 +177,7 @@ clipRoutes.post('/', authMiddleware, zValidator('json', CreateClipSchema), async
  * - meta=false: Returns on-chain only
  */
 clipRoutes.get('/', zValidator('query', ClipListQuerySchema), async (c) => {
-  const { userAddress, attestationId, limit, offset, meta } = c.req.valid('query')
+  const { userAddress, ensName, attestationId, limit, offset, meta } = c.req.valid('query')
 
   try {
     // Single clip by attestation ID
@@ -186,13 +196,23 @@ clipRoutes.get('/', zValidator('query', ClipListQuerySchema), async (c) => {
       return c.json(formatSuccess(clip))
     }
 
-    // List clips by user address
-    if (userAddress) {
+    // Resolve ENS name to address if provided
+    let resolvedAddress = userAddress
+    if (ensName) {
+      const address = await resolveENSAddress(ensName, c.env.ETHEREUM_RPC_URL)
+      if (!address) {
+        return c.json(formatError('ENS name not found or failed to resolve', 404), 404)
+      }
+      resolvedAddress = address
+    }
+
+    // List clips by user address (or resolved ENS address)
+    if (resolvedAddress) {
       const clips = await getHybridUserClips(
         c.env.DB,
         c.env.EAS_GRAPHQL_URL,
         c.env.CLIP_SCHEMA_ID, // Clip-specific schema ID
-        userAddress,
+        resolvedAddress,
         { limit, offset },
         meta
       )
@@ -200,7 +220,7 @@ clipRoutes.get('/', zValidator('query', ClipListQuerySchema), async (c) => {
     }
 
     // This should never happen due to schema validation, but TypeScript needs it
-    return c.json(formatError('Either userAddress or attestationId must be provided', 400), 400)
+    return c.json(formatError('Either userAddress, ensName, or attestationId must be provided', 400), 400)
   } catch (error) {
     console.error('Error fetching clips:', error)
     return c.json(formatError('Failed to fetch clips', 500), 500)

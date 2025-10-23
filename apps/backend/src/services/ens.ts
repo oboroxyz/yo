@@ -81,6 +81,31 @@ export async function getENSAvatar(ensName: string, rpcUrl: string): Promise<str
 }
 
 /**
+ * Resolve address from ENS name
+ *
+ * Performs forward ENS resolution (name to address).
+ *
+ * @param ensName - ENS name (e.g., "vitalik.eth")
+ * @param rpcUrl - Ethereum mainnet RPC URL
+ * @returns Ethereum address or null if not found/error
+ */
+export async function resolveENSAddress(ensName: string, rpcUrl: string): Promise<string | null> {
+  try {
+    const client = createENSClient(rpcUrl)
+
+    const address = await client.getEnsAddress({
+      name: ensName
+    })
+
+    return address
+  } catch (error) {
+    // Log error but return null for graceful handling
+    console.error(`ENS address resolution failed for ${ensName}:`, error)
+    return null
+  }
+}
+
+/**
  * Determine if ENS data should be refreshed
  *
  * Implements refresh logic:
