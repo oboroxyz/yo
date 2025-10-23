@@ -2,16 +2,18 @@
 import { Avatar } from '@coinbase/onchainkit/identity'
 import { BookmarksSimpleIcon, FoldersIcon } from '@phosphor-icons/react'
 import type { HybridClip } from '@yo-box/extension/components/Clip'
-import ClipList from '@yo-box/extension/components/ClipList'
 import DarkModeButton from '@yo-box/extension/components/DarkModeButton'
+import UserClipList from './UserClipList'
 import { base } from 'viem/chains'
 
 interface UserPageProps {
   params: { uid: string; address: `0x${string}` }
   initialClips: HybridClip[]
+  page: number
+  limit: number
 }
 
-export default function UserPage({ params, initialClips }: UserPageProps) {
+export default function UserPage({ params, initialClips, page, limit }: UserPageProps) {
   const { uid, address } = params
 
   return (
@@ -33,11 +35,7 @@ export default function UserPage({ params, initialClips }: UserPageProps) {
           </li>
           <li></li>
         </ul>
-        <ul>
-          {initialClips.map((clip) => (
-            <ClipList key={clip.attestationId} clip={clip} variant="me" />
-          ))}
-        </ul>
+        <UserClipList uid={uid} initialClips={initialClips} initialPage={page} limit={limit} />
       </div>
     </div>
   )

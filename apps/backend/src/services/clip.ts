@@ -10,7 +10,7 @@
  */
 
 import type { Attestation } from '@yo-box/libs/utils/queries'
-import { getAttestationById, getAttestationsByAttester } from './eas-graphql'
+import { getAllAttestations, getAttestationById, getAttestationsByAttester } from './eas-graphql'
 import { extractDomain, generateDomainHash, generateUrlHash } from './url-hash'
 import { normalizeUrl } from './url-normalization'
 
@@ -598,6 +598,43 @@ export async function getHybridUserClips(
   const metadataResults = await Promise.all(metadataPromises)
 
   return paginatedAttestations.map((attestation, index) =>
+    toHybridClip(attestation, metadataResults[index])
+  )
+}
+
+/**
+ * Get hybrid feed clips (all users)
+ *
+ * Fetches all non-revoked clips from all users, ordered by creation time (newest first).
+ * Optionally enriches with backend metadata.
+ *
+ * @param db - D1 database instance
+ * @param graphqlUrl - The Graph endpoint URL
+ * @param schemaId - EAS schema ID
+ * @param options - Pagination options
+ * @param includeMeta - Whether to include backend metadata (default: true)
+ * @returns Array of hybrid clips
+ */
+export async function getHybridFeedClips(
+  db: D1Database,
+  graphqlUrl: string,
+  schemaId: string,
+  options: PaginationOptions,
+  includeMeta = true
+): Promise<HybridClip[]> {
+  // Fetch on-chain attestations (source of truth) with pagination
+  const attestations = await getAllAttestations(graphqlUrl, schemaId, options.limit, options.offset)
+
+  // Optionally fetch metadata for all clips
+  if (!includeMeta) {
+    return attestations.map((attestation) => toHybridClip(attestation))
+  }
+
+  // Fetch metadata for each attestation in parallel
+  const metadataPromises = attestations.map((attestation) => getClipMetadata(db, attestation.id))
+  const metadataResults = await Promise.all(metadataPromises)
+
+  return attestations.map((attestation, index) =>
     toHybridClip(attestation, metadataResults[index])
   )
 }

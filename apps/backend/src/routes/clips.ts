@@ -12,6 +12,7 @@ import {
   createClip,
   getClipsForUrl,
   getHybridClipByAttestationId,
+  getHybridFeedClips,
   getHybridUserClips,
   storeUserTags
 } from '../services/clip'
@@ -49,6 +50,15 @@ const ClipListQuerySchema = z
       message: 'Only one of userAddress, ensName, or attestationId can be provided'
     }
   )
+
+/**
+ * Query parameter schema for feed clips
+ */
+const FeedQuerySchema = z.object({
+  limit: z.coerce.number().int().min(1).max(100).default(20),
+  offset: z.coerce.number().int().min(0).default(0),
+  meta: z.coerce.boolean().default(true)
+})
 
 /**
  * Query parameter schema for URL entry clips
@@ -248,6 +258,36 @@ clipRoutes.get('/entries/:hash', async (c) => {
   } catch (error) {
     console.error('Error fetching URL entry:', error)
     return c.json(formatError('Failed to fetch URL entry', 500), 500)
+  }
+})
+
+/**
+ * GET /api/clips/feed
+ *
+ * Returns all users' clips (feed), ordered by creation time (newest first).
+ * Query parameters: limit, offset, meta
+ *
+ * Data Architecture:
+ * - Primary: EAS GraphQL (on-chain) - Source of Truth
+ * - All non-revoked clips from all users
+ * - Ordered by createdAt descending (newest first)
+ */
+clipRoutes.get('/feed', zValidator('query', FeedQuerySchema), async (c) => {
+  const { limit, offset, meta } = c.req.valid('query')
+
+  try {
+    const clips = await getHybridFeedClips(
+      c.env.DB,
+      c.env.EAS_GRAPHQL_URL,
+      c.env.CLIP_SCHEMA_ID,
+      { limit, offset },
+      meta
+    )
+
+    return c.json(formatSuccess(clips))
+  } catch (error) {
+    console.error('Error fetching feed clips:', error)
+    return c.json(formatError('Failed to fetch feed clips', 500), 500)
   }
 })
 

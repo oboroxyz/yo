@@ -69,6 +69,37 @@ export async function getAttestationsByAttester(
 }
 
 /**
+ * Get all attestations by schema (feed)
+ *
+ * Fetches all non-revoked attestations for a specific schema, ordered by creation time (newest first).
+ * Used for feed page showing all users' clips.
+ *
+ * @param graphqlUrl - The Graph endpoint URL
+ * @param schemaId - EAS schema ID for clips
+ * @param limit - Number of results (default: 20, max: 100)
+ * @param offset - Number of results to skip (default: 0)
+ * @returns Array of attestations with parsed data
+ */
+export async function getAllAttestations(
+  graphqlUrl: string,
+  schemaId: string,
+  limit = 20,
+  offset = 0
+): Promise<Array<Attestation & { dataJson: Record<string, string | number | boolean> | null }>> {
+  const client = createGraphQLClient(graphqlUrl)
+
+  const response = await client.request<AttestationsResponse>(AttestationsQuery, {
+    schemaId,
+    revoked: false,
+    take: limit,
+    skip: offset,
+    orderByDirection: 'desc'
+  })
+
+  return response.attestations.map(parseDecodedData)
+}
+
+/**
  * Get single attestation by ID
  *
  * Fetches a specific attestation by its attestation ID.
