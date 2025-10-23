@@ -1,4 +1,4 @@
-"use client";
+'use client'
 import { BookmarksSimpleIcon, FoldersIcon } from "@phosphor-icons/react";
 import ClipLists from "@yo-box/extension/components/ClipLists";
 import DarkModeButton from "@yo-box/extension/components/DarkModeButton";

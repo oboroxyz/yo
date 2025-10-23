@@ -1,35 +1,80 @@
-"use server";
-import type { Metadata } from "next";
-import { notFound } from "next/navigation";
-import PostsPage from "./posts";
+'use server'
+import Clip, { type HybridClip } from '@yo-box/extension/components/Clip'
+import type { Metadata } from 'next'
+import { notFound } from 'next/navigation'
 
 type Props = {
-  params: Promise<{ uid: string }>;
-};
+  params: Promise<{ uid: string }>
+}
+
+interface ApiResponse {
+  success: boolean
+  data: HybridClip
+}
+
+const API_BASE_URL = process.env.NEXT_PUBLIC_API_BASE_URL || 'http://localhost:8787'
+
+async function fetchClip(attestationId: string): Promise<HybridClip | null> {
+  console.log('Fetching clip for attestationId:', attestationId, API_BASE_URL)
+  try {
+    const response = await fetch(`${API_BASE_URL}/api/clips?attestationId=${attestationId}`, {
+      cache: 'no-store'
+    })
+
+    if (!response.ok) {
+      return null
+    }
+
+    const result: ApiResponse = await response.json()
+    return result.success ? result.data : null
+  } catch (error) {
+    console.error('Failed to fetch clip:', error)
+    return null
+  }
+}
 
 export const generateMetadata = async ({ params }: Props): Promise<Metadata> => {
-  const { uid } = await params;
-  // UID is now an EAS attestation UID (hex string starting with 0x)
-  const displayId = uid?.startsWith("0x") ? `${uid.slice(0, 6)}...${uid.slice(-4)}` : uid;
-  return {
-    title: `Bookmark ${displayId} on yo!`,
-    description: `View bookmark attestation ${uid} on yo!`,
-  };
-};
+  const { uid } = await params
+  const clip = await fetchClip(uid)
 
-export default async function UserPosts({ params }: Props) {
-  const { uid } = await params;
-
-  // Check if uid is a valid EAS attestation UID (hex string)
-  const isValidEasUid = /^0x[a-fA-F0-9]{64}$/.test(uid);
-
-  if (!isValidEasUid) {
-    notFound();
+  if (!clip) {
+    return {
+      title: '[yo!] Clip not found'
+    }
   }
 
-  return (
-    <div className="container mx-auto min-w-screen-sm">
-      <PostsPage uid={uid} />
-    </div>
-  );
+  const displayId = uid?.startsWith('0x') ? `${uid.slice(0, 6)}...${uid.slice(-4)}` : uid
+  const title = clip.meta?.title || clip.url
+  const description = clip.comment || clip.meta?.description || `View clip ${displayId} on yo!`
+  const image = clip.meta?.image
+
+  return {
+    title: `[yo!] ${title}`,
+    description,
+    openGraph: {
+      title,
+      description,
+      images: image ? [image] : undefined
+    }
+  }
+}
+
+export default async function ClipPage({ params }: Props) {
+  const { uid } = await params
+
+  // Check if uid is a valid EAS attestation UID (hex string)
+  const isValidEasUid = /^0x[a-fA-F0-9]{64}$/.test(uid)
+
+  if (!isValidEasUid) {
+    notFound()
+  }
+
+  // Fetch clip data
+  const clip = await fetchClip(uid)
+
+  if (!clip) {
+    notFound()
+  }
+
+  return <Clip clip={clip} />
 }

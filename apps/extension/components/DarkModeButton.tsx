@@ -1,3 +1,4 @@
+'use client'
 import { Menu } from '@base-ui-components/react/menu'
 import { LaptopIcon, MoonIcon, SunDimIcon } from '@phosphor-icons/react'
 import { useSetAtom } from 'jotai'

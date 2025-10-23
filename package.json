@@ -11,7 +11,7 @@
   "devDependencies": {
     "@biomejs/biome": "^2.2.6",
     "@types/bun": "latest",
-    "wrangler": "^4.43.0"
+    "wrangler": "^4.44.0"
   },
   "peerDependencies": {
     "typescript": "^5.9.2"
