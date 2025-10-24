@@ -8,8 +8,8 @@ export default function StartPage() {
   }
 
   return (
-    <div className='grid min-h-160 w-full place-items-center rounded-2xl bg-main'>
-      <div className="px-5">
+    <div className="p-2">
+      <div className="grid min-h-128 w-full place-items-center rounded-2xl bg-main px-5 shadow-lg">
         <div className="flex flex-col items-center gap-12 text-center">
           <h1 className="font-mono text-lg leading-none">
             <pre className="hidden">yo!</pre>
@@ -22,7 +22,11 @@ export default function StartPage() {
             <p className="text-lg">Your onchain buddy</p>
           </div>
           <div className="w-full min-w-52">
-            <button className="btn-outline w-full justify-between font-bold uppercase" type="button" onClick={() => handleConnect()}>
+            <button
+              className="btn-outline w-full justify-between font-bold uppercase"
+              type="button"
+              onClick={() => handleConnect()}
+            >
               Signin
               <SignInIcon size={22} weight="bold" />
             </button>

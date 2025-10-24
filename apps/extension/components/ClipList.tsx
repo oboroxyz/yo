@@ -1,4 +1,5 @@
 'use client'
+import UniversalLink from './UniversalLink'
 import { Avatar, Name } from '@coinbase/onchainkit/identity'
 import { ClockIcon } from '@phosphor-icons/react'
 import { formatTimestamp, shortAddr } from '@yo-box/libs/utils/format'
@@ -8,12 +9,12 @@ export default function ClipList({ clip, variant = 'me' }: { clip: any; variant:
   return (
     <li key={clip.id} className="min-h-14 border-b px-3 py-2.5 leading-5">
       {variant !== 'url' && (
-        <a href={clip.url} target="_blank" rel="noreferrer" className="hover:underline">
+        <UniversalLink href={clip.url} target="_blank" rel="noreferrer" className="hover:underline">
           <h3 className="inline-flex items-center gap-1.5 py-1 font-medium">
             {clip.meta?.favicon && <img src={clip.meta.favicon} alt="*" className="h-4 w-4" />}
             <span>{clip.meta?.title || clip.url}</span>
           </h3>
-        </a>
+        </UniversalLink>
       )}
       <div className="flex flex-wrap items-center gap-1 py-1">
         {variant !== 'me' && (

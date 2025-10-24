@@ -27,7 +27,7 @@ export default function Layout() {
           <Outlet />
         </>
       ) : (
-        <div className="min-h-196 w-full">
+        <div className='grid min-h-160 w-full place-items-center'>
           <Loading />
         </div>
       )}

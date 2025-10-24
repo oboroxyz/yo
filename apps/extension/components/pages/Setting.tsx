@@ -1,42 +1,50 @@
 import MenuNav from '@/components/Menunav'
 import UserInfo from '@/components/UserInfo'
+import { getName } from '@coinbase/onchainkit/identity'
 import { ArrowUpRightIcon, SignOutIcon } from '@phosphor-icons/react'
+import { useEffect, useState } from 'react'
 import { useNavigate } from 'react-router'
-import { useAccount, useDisconnect, useEnsName } from 'wagmi'
-import { mainnet } from 'wagmi/chains'
+import { base } from 'viem/chains'
+import { useAccount, useDisconnect } from 'wagmi'
+import { browser } from 'wxt/browser'
 
 export default function Setting() {
   const navigate = useNavigate()
   const { disconnectAsync } = useDisconnect()
   const { address } = useAccount()
-  const { data: ensName } = useEnsName({
-    address,
-    chainId: mainnet.id
-  })
+  const [userName, setUsername] = useState<string | null>(null)
 
   const handleSignOut = async () => {
     await disconnectAsync()
     navigate('/')
   }
 
+  useEffect(() => {
+    const fetchName = async () => {
+      if (!address) return
+      const name = await getName({ address, chain: base })
+      setUsername(name)
+    }
+    fetchName()
+  }, [address])
+
+  console.log('userName:', userName)
+
   return (
     <div>
       <MenuNav />
-      <div className="mt-8">
+      <div className="mt-6">
         <div className="flex flex-col items-center justify-center gap-2">
           <UserInfo />
           <ul className="menu-list">
             <li>
               <button
                 type="button"
-                onClick={() => {
-                  const url = `https://yo.box/${ensName || address}`
-                  const chromeApi = (globalThis as any).chrome
-                  if (chromeApi?.tabs) {
-                    chromeApi.tabs.create({ url })
-                  } else {
-                    window.open(url, '_blank')
-                  }
+                onClick={async (_e) => {
+                  if (!userName) return
+                  browser.tabs.create({
+                    url: `https://yo.box/${userName}`
+                  })
                 }}
               >
                 <span className="">My Page</span>

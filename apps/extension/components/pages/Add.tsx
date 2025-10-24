@@ -1,11 +1,15 @@
+import ClipForm from '@/components/ClipForm'
 import MenuNav from '@/components/Menunav'
+import TabInfo from '@/components/TabInfo'
 
 export default function AddPage() {
   return (
     <div>
       <MenuNav />
-      <div className='mx-4 mt-28 rounded-2xl shadow-xl'>
-        <p>clip</p>
+      <div className="mt-6">
+        <TabInfo />
+        <hr />
+        <ClipForm />
       </div>
     </div>
   )

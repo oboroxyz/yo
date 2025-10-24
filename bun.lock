@@ -45,6 +45,7 @@
       "dependencies": {
         "@base-ui-components/react": "^1.0.0-beta.4",
         "@coinbase/onchainkit": "^1.1.1",
+        "@ethereum-attestation-service/eas-sdk": "^2.9.1-beta.3",
         "@farcaster/miniapp-sdk": "^0.1.10",
         "@hookform/resolvers": "^5.2.2",
         "@phosphor-icons/react": "^2.1.10",
@@ -53,6 +54,7 @@
         "@yo-box/libs": "workspace:*",
         "class-variance-authority": "^0.7.1",
         "clsx": "^2.1.1",
+        "ethers": "^6.15.0",
         "graphql-request": "^7.3.1",
         "jotai": "^2.15.0",
         "react": "^19.2.0",

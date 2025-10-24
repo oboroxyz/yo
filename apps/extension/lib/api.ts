@@ -4,10 +4,12 @@
  * Handles communication with the yo! backend API
  */
 
+import type { HybridClip } from '@/components/Clip'
+
 // Support both browser (import.meta.env) and Node.js (process.env) contexts
-const API_BASE_URL =
+export const API_BASE_URL =
   (typeof import.meta !== 'undefined' && import.meta.env?.WXT_API_URL) ||
-  (typeof process !== 'undefined' && process.env?.WXT_API_URL) ||
+  (typeof process !== 'undefined' && process.env?.WXT_API_BASE_URL) ||
   'http://localhost:8787'
 
 export interface CreateClipRequest {
@@ -38,6 +40,11 @@ export interface ApiError {
   details?: Record<string, unknown>
 }
 
+interface FeedApiResponse {
+  success: boolean
+  data: HybridClip[]
+}
+
 /**
  * Create a clip in the backend after creating an on-chain attestation
  *
@@ -64,4 +71,32 @@ export async function createClip(
   }
 
   return response.json()
+}
+
+export async function fetchFeedClips(page = 1, limit = 20): Promise<HybridClip[]> {
+  try {
+    const offset = (page - 1) * limit
+    const response = await fetch(`${API_BASE_URL}/v1/clips/feed?limit=${limit}&offset=${offset}`, {
+      headers: {
+        'Content-Type': 'application/json'
+      }
+    })
+
+    if (!response.ok) {
+      const message = `Failed to fetch feed clips: ${response.statusText}`
+      console.error(message)
+      throw new Error(message)
+    }
+
+    const result: FeedApiResponse = await response.json()
+    if (!result.success) {
+      console.error('Backend reported failure when fetching feed clips')
+      throw new Error('Backend reported failure when fetching feed clips')
+    }
+
+    return result.data
+  } catch (error) {
+    console.error('Error fetching feed clips:', error)
+    throw error instanceof Error ? error : new Error('Unknown error fetching feed clips')
+  }
 }
