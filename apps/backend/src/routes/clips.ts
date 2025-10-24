@@ -12,6 +12,8 @@ import {
   createClip,
   getClipsForUrl,
   getHybridClipByAttestationId,
+  getHybridEntryClips,
+  getHybridEntryClipsByHash,
   getHybridFeedClips,
   getHybridUserClips,
   storeUserTags
@@ -55,6 +57,16 @@ const ClipListQuerySchema = z
  * Query parameter schema for feed clips
  */
 const FeedQuerySchema = z.object({
+  limit: z.coerce.number().int().min(1).max(100).default(20),
+  offset: z.coerce.number().int().min(0).default(0),
+  meta: z.coerce.boolean().default(true)
+})
+
+/**
+ * Query parameter schema for entries (clips for a specific URL)
+ */
+const EntriesQuerySchema = z.object({
+  url: z.string().min(1),
   limit: z.coerce.number().int().min(1).max(100).default(20),
   offset: z.coerce.number().int().min(0).default(0),
   meta: z.coerce.boolean().default(true)
@@ -238,30 +250,6 @@ clipRoutes.get('/', zValidator('query', ClipListQuerySchema), async (c) => {
 })
 
 /**
- * GET /api/entries/:hash
- *
- * Returns URL entry metadata by hash.
- */
-clipRoutes.get('/entries/:hash', async (c) => {
-  const urlHash = c.req.param('hash')
-
-  try {
-    const urlEntry = await c.env.DB.prepare('SELECT * FROM url_entries WHERE url_hash = ?')
-      .bind(urlHash)
-      .first()
-
-    if (!urlEntry) {
-      return c.json(formatError('URL entry not found', 404), 404)
-    }
-
-    return c.json(formatSuccess(urlEntry))
-  } catch (error) {
-    console.error('Error fetching URL entry:', error)
-    return c.json(formatError('Failed to fetch URL entry', 500), 500)
-  }
-})
-
-/**
  * GET /api/clips/feed
  *
  * Returns all users' clips (feed), ordered by creation time (newest first).
@@ -288,6 +276,75 @@ clipRoutes.get('/feed', zValidator('query', FeedQuerySchema), async (c) => {
   } catch (error) {
     console.error('Error fetching feed clips:', error)
     return c.json(formatError('Failed to fetch feed clips', 500), 500)
+  }
+})
+
+/**
+ * GET /api/clips/entries
+ *
+ * Returns all clips for a specific URL (entries), from multiple users.
+ * Query parameters: url, limit, offset, meta
+ *
+ * Data Architecture:
+ * - Primary: EAS GraphQL (on-chain) - Source of Truth
+ * - All non-revoked clips for the specified URL
+ * - Shows multiple users who clipped the same URL
+ */
+clipRoutes.get('/entries', zValidator('query', EntriesQuerySchema), async (c) => {
+  const { url, limit, offset, meta } = c.req.valid('query')
+
+  try {
+    const clips = await getHybridEntryClips(
+      c.env.DB,
+      c.env.EAS_GRAPHQL_URL,
+      c.env.CLIP_SCHEMA_ID,
+      url,
+      { limit, offset },
+      meta
+    )
+
+    return c.json(formatSuccess(clips))
+  } catch (error) {
+    console.error('Error fetching entry clips:', error)
+    return c.json(formatError('Failed to fetch entry clips', 500), 500)
+  }
+})
+
+/**
+ * GET /api/clips/entries/:hash
+ *
+ * Returns all clips for a specific URL hash (entries), from multiple users.
+ * Also returns URL entry metadata (url, title, description, etc.)
+ * Query parameters: limit, offset, meta
+ *
+ * Data Architecture:
+ * - Primary: EAS GraphQL (on-chain) - Source of Truth
+ * - Secondary: url_entries table for URL and metadata
+ * - All non-revoked clips for the specified URL hash
+ * - Shows multiple users who clipped the same URL
+ */
+clipRoutes.get('/entries/:hash', zValidator('query', FeedQuerySchema), async (c) => {
+  const urlHash = c.req.param('hash')
+  const { limit, offset, meta } = c.req.valid('query')
+
+  try {
+    const result = await getHybridEntryClipsByHash(
+      c.env.DB,
+      c.env.EAS_GRAPHQL_URL,
+      c.env.CLIP_SCHEMA_ID,
+      urlHash,
+      { limit, offset },
+      meta
+    )
+
+    if (!result.urlEntry) {
+      return c.json(formatError('URL entry not found', 404), 404)
+    }
+
+    return c.json(formatSuccess(result))
+  } catch (error) {
+    console.error('Error fetching entry clips by hash:', error)
+    return c.json(formatError('Failed to fetch entry clips', 500), 500)
   }
 })
 

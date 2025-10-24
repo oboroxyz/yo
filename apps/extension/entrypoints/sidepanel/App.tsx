@@ -1,10 +1,11 @@
-import "@/assets/sidepanel.css";
-import Layout from "@/components/Layout";
-import { HashRouter, Route, Routes } from "react-router";
+import '@/assets/sidepanel.css'
+import Layout from '@/components/Layout'
+import Home from '@/components/pages/Home'
+import { HashRouter, Route, Routes } from 'react-router'
 
 const HOME1 = () => <div>Home1</div>
 const HOME2 = () => <div>Home2</div>
-const HOME3 = () => <div>Home3</div>
+const _HOME3 = () => <div>Home3</div>
 
 export default function SidepanelApp() {
   return (
@@ -13,7 +14,7 @@ export default function SidepanelApp() {
         <Route element={<Layout />}>
           <Route path="/" element={<HOME1 />} />
           <Route path="/list" element={<HOME2 />} />
-          <Route path="/add" element={<HOME3 />} />
+          <Route path="/add" element={<Home />} />
           {/* <Route path="/list" element={<List />} />
           <Route path="/me" element={<MyList />} />
           <Route path="/setting" element={<Setting />} /> */}

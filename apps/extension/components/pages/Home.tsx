@@ -1,6 +1,5 @@
 
 import { SignInIcon } from '@phosphor-icons/react'
-import MyList from '@/components/pages/MyList'
 
 export default function Home() {
   return <StartPage />
@@ -31,17 +30,6 @@ const StartPage = () => {
             </button>
           </div>
         </div>
-      </div>
-    </div>
-  )
-}
-
-const HomePage = () => {
-  retu_HomePage
-    <div>
-      <div className="pt-14">
-        <div className="h-1px border-black/50 border-t" />
-        <MyList />
       </div>
     </div>
   )

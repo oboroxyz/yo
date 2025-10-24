@@ -10,7 +10,7 @@
  */
 
 import type { Attestation } from '@yo-box/libs/utils/queries'
-import { getAllAttestations, getAttestationById, getAttestationsByAttester } from './eas-graphql'
+import { getAllAttestations, getAttestationById, getAttestationsByAttester, getAttestationsByUrl } from './eas-graphql'
 import { extractDomain, generateDomainHash, generateUrlHash } from './url-hash'
 import { normalizeUrl } from './url-normalization'
 
@@ -637,4 +637,125 @@ export async function getHybridFeedClips(
   return attestations.map((attestation, index) =>
     toHybridClip(attestation, metadataResults[index])
   )
+}
+
+/**
+ * Get hybrid entry clips (clips for a specific URL)
+ *
+ * Fetches all non-revoked clips for a specific URL from multiple users.
+ * Optionally enriches with backend metadata.
+ *
+ * @param db - D1 database instance
+ * @param graphqlUrl - The Graph endpoint URL
+ * @param schemaId - EAS schema ID
+ * @param url - URL to get clips for
+ * @param options - Pagination options
+ * @param includeMeta - Whether to include backend metadata (default: true)
+ * @returns Array of hybrid clips
+ */
+export async function getHybridEntryClips(
+  db: D1Database,
+  graphqlUrl: string,
+  schemaId: string,
+  url: string,
+  options: PaginationOptions,
+  includeMeta = true
+): Promise<HybridClip[]> {
+  // Fetch on-chain attestations (source of truth) for the URL
+  const allAttestations = await getAttestationsByUrl(graphqlUrl, schemaId, url)
+
+  // Apply pagination to attestations
+  const paginatedAttestations = allAttestations.slice(options.offset, options.offset + options.limit)
+
+  // Optionally fetch metadata for all clips
+  if (!includeMeta) {
+    return paginatedAttestations.map((attestation) => toHybridClip(attestation))
+  }
+
+  // Fetch metadata for each attestation in parallel
+  const metadataPromises = paginatedAttestations.map((attestation) => getClipMetadata(db, attestation.id))
+  const metadataResults = await Promise.all(metadataPromises)
+
+  return paginatedAttestations.map((attestation, index) =>
+    toHybridClip(attestation, metadataResults[index])
+  )
+}
+
+/**
+ * Get hybrid entry clips by URL hash
+ *
+ * Fetches all non-revoked clips for a specific URL hash from multiple users.
+ * Also returns the URL and metadata from url_entries table.
+ *
+ * @param db - D1 database instance
+ * @param graphqlUrl - The Graph endpoint URL
+ * @param schemaId - EAS schema ID
+ * @param urlHash - URL hash (16-char hex)
+ * @param options - Pagination options
+ * @param includeMeta - Whether to include backend metadata (default: true)
+ * @returns Object with clips array and URL entry metadata
+ */
+export async function getHybridEntryClipsByHash(
+  db: D1Database,
+  graphqlUrl: string,
+  schemaId: string,
+  urlHash: string,
+  options: PaginationOptions,
+  includeMeta = true
+): Promise<{
+  clips: HybridClip[]
+  urlEntry: {
+    url: string
+    normalizedUrl: string
+    domain: string
+    title: string | null
+    description: string | null
+    image: string | null
+    favicon: string | null
+  } | null
+}> {
+  // First, get the URL from url_entries table
+  const urlEntry = await db
+    .prepare(
+      `SELECT url, normalized_url, domain, title, description, og_image, favicon
+       FROM url_entries
+       WHERE url_hash = ?`
+    )
+    .bind(urlHash)
+    .first<{
+      url: string
+      normalized_url: string
+      domain: string
+      title: string | null
+      description: string | null
+      og_image: string | null
+      favicon: string | null
+    }>()
+
+  if (!urlEntry) {
+    return { clips: [], urlEntry: null }
+  }
+
+  // Fetch clips for this URL
+  const clips = await getHybridEntryClips(
+    db,
+    graphqlUrl,
+    schemaId,
+    urlEntry.url,
+    options,
+    includeMeta
+  )
+
+  return {
+    clips,
+    urlEntry: {
+      url: urlEntry.url,
+      normalizedUrl: urlEntry.normalized_url,
+      domain: urlEntry.domain,
+      title: decodeHtmlEntities(urlEntry.title),
+      description: decodeHtmlEntities(urlEntry.description),
+      image: urlEntry.og_image,
+      favicon: urlEntry.favicon
+    }
+  }
 }

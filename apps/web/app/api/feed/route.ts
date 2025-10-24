@@ -1,5 +1,5 @@
-import { NextRequest, NextResponse } from 'next/server'
 import type { HybridClip } from '@yo-box/extension/components/Clip'
+import { type NextRequest, NextResponse } from 'next/server'
 
 interface ApiResponse {
   success: boolean
@@ -30,9 +30,6 @@ export async function GET(request: NextRequest) {
     return NextResponse.json(result)
   } catch (error) {
     console.error('Failed to fetch feed clips:', error)
-    return NextResponse.json(
-      { success: false, error: 'Internal server error' },
-      { status: 500 }
-    )
+    return NextResponse.json({ success: false, error: 'Internal server error' }, { status: 500 })
   }
 }
