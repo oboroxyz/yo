@@ -103,17 +103,17 @@ export default async function EntriesPage({ params }: Props) {
     <div className="py-16">
       <header className="border-b">
         <a href={data.clips[0].url} target="_blank" rel="noreferrer">
-          <div className="grid grid-cols-4 gap-6 px-3 py-4">
+          <div className="flex gap-6 px-3 py-4">
             {data.clips[0].meta?.image && (
-              <div className="overflow-hidden">
+              <div className="aspect-square w-24 flex-shrink-0 overflow-hidden rounded-lg">
                 <img
                   src={data.clips[0]?.meta.image}
                   alt={data.clips[0]?.meta.title || 'Clip preview'}
-                  className="h-auto w-full"
+                  className="h-full w-full object-cover"
                 />
               </div>
             )}
-            <div className="col-span-3">
+            <div className="flex-1">
               <h1 className="inline-flex items-center gap-1.5 font-bold text-xl">
                 {data.clips[0].meta?.favicon && (
                   <img src={data.clips[0].meta.favicon} alt="*" className="h-4 w-4" />
