@@ -1,50 +1,36 @@
-// import { getConfig } from '@/lib/wagmi';
-// import { OnchainKitProvider } from '@coinbase/onchainkit';
-// import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-
-// import { useState } from 'react';
+import Loading from '@/components/Loading'
 import Toast from '@/components/ui/Toast'
-import { Outlet } from 'react-router'
-// import { base } from 'viem/chains';
-// import { WagmiProvider } from 'wagmi';
-
-// // Environment variables are accessed at the top level to avoid HMR issues
-// const CDP_API_KEY = import.meta.env.WXT_CDP_CLIENT_API_KEY;
-
-// export function Providers({children}: {
-//   children: React.ReactNode;
-// }) {
-//   // Create QueryClient inside component to ensure proper cleanup on HMR
-//   const [queryClient] = useState(() => new QueryClient({
-//     defaultOptions: {
-//       queries: {
-//         refetchOnWindowFocus: false,
-//         retry: false,
-//       },
-//     },
-//   }));
-
-//   const [config] = useState(() => getConfig());
-
-//   return (
-//     <WagmiProvider config={config}>
-//       <QueryClientProvider client={queryClient}>
-//         <OnchainKitProvider
-//           apiKey={CDP_API_KEY}
-//           chain={base}
-//         >
-//           {children}
-//         </OnchainKitProvider>
-//       </QueryClientProvider>
-//     </WagmiProvider>
-//   );
-// }
+import { useEffect } from 'react'
+import { Outlet, useLocation, useNavigate } from 'react-router'
+import { useAccount } from 'wagmi'
 
 export default function Layout() {
+  const { isConnecting, isConnected } = useAccount()
+  const navigate = useNavigate()
+  const location = useLocation()
+
+  useEffect(() => {
+    // If not connected and not already on the home page, redirect to home
+    if (!isConnected && location.pathname !== '/') {
+      navigate('/')
+    }
+    if (isConnected && location.pathname === '/') {
+      navigate('/home')
+    }
+  }, [isConnected, location.pathname, navigate])
+
   return (
     <div className="mx-auto h-screen min-h-screen max-w-screen-xs">
-      <Toast />
-      <Outlet />
+      {!isConnecting ? (
+        <>
+          <Toast />
+          <Outlet />
+        </>
+      ) : (
+        <div className="min-h-196 w-full">
+          <Loading />
+        </div>
+      )}
     </div>
   )
 }

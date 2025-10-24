@@ -1,18 +1,18 @@
-import { HeaderNav } from '@/components/Layout'
+import MenuNav from '@/components/Menunav'
 import UserInfo from '@/components/UserInfo'
-import { SignInButton, useProfile } from '@farcaster/auth-kit'
 import { ArrowUpRightIcon, SignOutIcon } from '@phosphor-icons/react'
 import { useNavigate } from 'react-router'
-import { useDisconnect } from 'wagmi'
+import { useAccount, useDisconnect, useEnsName } from 'wagmi'
+import { mainnet } from 'wagmi/chains'
 
 export default function Setting() {
   const navigate = useNavigate()
   const { disconnectAsync } = useDisconnect()
-  const profile = useProfile()
-  const {
-    isAuthenticated,
-    profile: { fid, username, displayName, custody, bio, pfpUrl }
-  } = profile
+  const { address } = useAccount()
+  const { data: ensName } = useEnsName({
+    address,
+    chainId: mainnet.id
+  })
 
   const handleSignOut = async () => {
     await disconnectAsync()
@@ -21,16 +21,27 @@ export default function Setting() {
 
   return (
     <div>
-      <HeaderNav />
-      <div className="mt-12">
+      <MenuNav />
+      <div className="mt-8">
         <div className="flex flex-col items-center justify-center gap-2">
           <UserInfo />
           <ul className="menu-list">
             <li>
-              <a href={`https://yo.box/${username}`} target="_blank" rel="noopener noreferrer">
+              <button
+                type="button"
+                onClick={() => {
+                  const url = `https://yo.box/${ensName || address}`
+                  const chromeApi = (globalThis as any).chrome
+                  if (chromeApi?.tabs) {
+                    chromeApi.tabs.create({ url })
+                  } else {
+                    window.open(url, '_blank')
+                  }
+                }}
+              >
                 <span className="">My Page</span>
                 <ArrowUpRightIcon size={20} />
-              </a>
+              </button>
             </li>
             <li>
               <button type="button" onClick={handleSignOut}>
@@ -39,7 +50,6 @@ export default function Setting() {
               </button>
             </li>
           </ul>
-          <div className="mt-4">{isAuthenticated ? custody : <SignInButton />}</div>
         </div>
       </div>
     </div>

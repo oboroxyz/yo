@@ -3,7 +3,7 @@ import { CaretLeftIcon, FilePlusIcon, TextIndentIcon } from '@phosphor-icons/rea
 
 const MENU = [
   { title: "Clip", icon: <FilePlusIcon weight="bold" size={22} />, route: '/add' },
-  { title: "List", icon: <TextIndentIcon weight="bold" size={22} />, route: '/list' },
+  { title: "Home", icon: <TextIndentIcon weight="bold" size={22} />, route: '/home' },
 ];
 
 export default function ContentMenu() {
