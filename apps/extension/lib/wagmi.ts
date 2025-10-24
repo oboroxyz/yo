@@ -1,6 +1,6 @@
 import { base, baseSepolia } from 'viem/chains';
-import { createConfig, createStorage, http } from 'wagmi';
-import { coinbaseWallet, } from 'wagmi/connectors';
+import { createConfig, http } from 'wagmi';
+import { coinbaseWallet } from 'wagmi/connectors';
 
 export function getConfig() {
   return createConfig({
@@ -12,13 +12,14 @@ export function getConfig() {
         version: '4',
       }),
     ],
-    storage: createStorage({
-      storage: typeof window !== 'undefined' ? window.localStorage : undefined,
-    }),
     ssr: false,
     transports: {
-      [base.id]: http(),
-      [baseSepolia.id]: http(),
+      [base.id]: http(
+        `https://api.developer.coinbase.com/rpc/v1/base/${import.meta.env?.WXT_CDP_CLIENT_API_KEY || ''}`,
+      ),
+      [baseSepolia.id]: http(
+        `https://api.developer.coinbase.com/rpc/v1/base-sepolia/${import.meta.env?.WXT_CLIENT_API_KEY || ''}`,
+      ),
     },
   });
 }

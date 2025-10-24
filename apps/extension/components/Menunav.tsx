@@ -1,4 +1,4 @@
-import { FolderSimplePlusIcon, HouseSimpleIcon, NewspaperIcon, GearIcon } from '@phosphor-icons/react'
+import { FolderSimplePlusIcon, GearIcon, HouseSimpleIcon, NewspaperIcon } from '@phosphor-icons/react'
 import { NavLink } from 'react-router'
 
 const MENU = [
@@ -11,7 +11,7 @@ const MENU = [
 export default function MenuNav() {
   return (
     <div className='sticky top-2 z-40 w-full bg-transparent px-2 backdrop-blur-sm'>
-      <nav className="grid h-12 w-full grid-cols-4 rounded-full bg-main font-bold opacity-95 shadow-2xl">
+      <nav className="grid h-12 w-full grid-cols-4 rounded-full border-1 border-slate-400/10 bg-main font-bold opacity-95 shadow-2xl">
         {MENU.map((item) => {
           const Icon = item.icon
           return (

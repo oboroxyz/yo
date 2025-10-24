@@ -100,3 +100,46 @@ export async function fetchFeedClips(page = 1, limit = 20): Promise<HybridClip[]
     throw error instanceof Error ? error : new Error('Unknown error fetching feed clips')
   }
 }
+
+/**
+ * Fetch clips by user address or ENS name
+ *
+ * @param uid - User identifier (address or ENS name)
+ * @param page - Page number (1-based)
+ * @param limit - Number of clips per page
+ * @returns Promise with array of clips
+ */
+export async function fetchUserClips(uid: string, page = 1, limit = 20): Promise<HybridClip[]> {
+  try {
+    // Check if uid is an address or ENS name
+    const isAddress = /^0x[a-fA-F0-9]{40}$/.test(uid)
+    const queryParam = isAddress ? `userAddress=${uid}` : `ensName=${uid}`
+    const offset = (page - 1) * limit
+
+    const response = await fetch(
+      `${API_BASE_URL}/v1/clips?${queryParam}&limit=${limit}&offset=${offset}`,
+      {
+        headers: {
+          'Content-Type': 'application/json'
+        }
+      }
+    )
+
+    if (!response.ok) {
+      const message = `Failed to fetch user clips: ${response.statusText}`
+      console.error(message)
+      throw new Error(message)
+    }
+
+    const result: FeedApiResponse = await response.json()
+    if (!result.success) {
+      console.error('Backend reported failure when fetching user clips')
+      throw new Error('Backend reported failure when fetching user clips')
+    }
+
+    return result.data
+  } catch (error) {
+    console.error('Error fetching user clips:', error)
+    throw error instanceof Error ? error : new Error('Unknown error fetching user clips')
+  }
+}

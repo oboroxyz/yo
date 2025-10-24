@@ -33,7 +33,7 @@ export default function ClipList({ clip, variant = 'me' }: { clip: any; variant:
       </div>
       <div>
         {clip.tags && clip.tags.length > 0 && (
-          <div className="flex gap-1.5 px-0.5 text-blue-600 text-sm">
+          <div className="flex flex-wrap gap-1.5 px-0.5 text-blue-600 text-sm">
             {clip.tags.map((tag: string) => (
               <span key={tag.trim()}>#{tag}</span>
             ))}

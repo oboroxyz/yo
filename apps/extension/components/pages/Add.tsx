@@ -6,7 +6,7 @@ export default function AddPage() {
   return (
     <div>
       <MenuNav />
-      <div className="mt-6">
+      <div className="pt-4">
         <TabInfo />
         <hr />
         <ClipForm />

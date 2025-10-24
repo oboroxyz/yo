@@ -28,8 +28,6 @@ export default function Setting() {
     fetchName()
   }, [address])
 
-  console.log('userName:', userName)
-
   return (
     <div>
       <MenuNav />
