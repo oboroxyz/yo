@@ -49,7 +49,7 @@ export async function createClip(
   userAddress: string,
   data: CreateClipRequest
 ): Promise<CreateClipResponse> {
-  const response = await fetch(`${API_BASE_URL}/api/clips`, {
+  const response = await fetch(`${API_BASE_URL}/v1/clips`, {
     method: 'POST',
     headers: {
       'Content-Type': 'application/json',

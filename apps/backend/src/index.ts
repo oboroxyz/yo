@@ -24,7 +24,7 @@ app.use('*', logger())
 // Rate limiting for API routes (must come after auth for user tracking)
 // Note: Rate limiting requires userAddress in context, which is set by authMiddleware
 // For public routes, rate limiting will be skipped (no userAddress)
-app.use('/api/*', rateLimitMiddleware())
+app.use('/v1/*', rateLimitMiddleware())
 
 // Error handler
 errorHandler(app)
@@ -53,26 +53,26 @@ app.route('/webhook', webhookRoutes)
 /**
  * Clip API routes
  */
-app.route('/api/clips', clipRoutes)
+app.route('/v1/clips', clipRoutes)
 
 /**
  * Domain API routes
  */
-app.route('/api/domains', domainRoutes)
+app.route('/v1/domains', domainRoutes)
 
 /**
  * Collection API routes
  */
-app.route('/api/collections', collectionRoutes)
+app.route('/v1/collections', collectionRoutes)
 
 /**
  * Tag API routes
  */
-app.route('/api/tags', tagRoutes)
+app.route('/v1/tags', tagRoutes)
 
 /**
  * ENS API routes
  */
-app.route('/api/ens', ensRoutes)
+app.route('/v1/ens', ensRoutes)
 
 export default app

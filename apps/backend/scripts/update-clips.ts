@@ -169,7 +169,7 @@ async function syncClip(
   const { userAddress, apiUrl, force } = options
 
   try {
-    const response = await fetch(`${apiUrl}/api/clips`, {
+    const response = await fetch(`${apiUrl}/v1/clips`, {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',

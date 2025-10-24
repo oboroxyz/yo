@@ -15,7 +15,7 @@ export async function GET(request: NextRequest) {
 
   try {
     const offset = (page - 1) * limit
-    const response = await fetch(`${API_BASE_URL}/api/clips/feed?limit=${limit}&offset=${offset}`, {
+    const response = await fetch(`${API_BASE_URL}/v1/clips/feed?limit=${limit}&offset=${offset}`, {
       cache: 'no-store'
     })
 

@@ -13,7 +13,7 @@ const API_BASE_URL = process.env.NEXT_PUBLIC_API_BASE_URL || 'http://localhost:8
 async function fetchFeedClips(page = 1, limit = 20): Promise<HybridClip[]> {
   try {
     const offset = (page - 1) * limit
-    const response = await fetch(`${API_BASE_URL}/api/clips/feed?limit=${limit}&offset=${offset}`, {
+    const response = await fetch(`${API_BASE_URL}/v1/clips/feed?limit=${limit}&offset=${offset}`, {
       cache: 'no-store'
     })
 

@@ -196,7 +196,7 @@ Receive EAS (Ethereum Attestation Service) webhook events to create clips.
 
 **Authentication**: Not required (webhook endpoint)
 
-**Note**: This endpoint is reserved for future integration with The Graph or other indexing services. Currently, clips are created via `POST /api/clips` by the Extension after on-chain attestation.
+**Note**: This endpoint is reserved for future integration with The Graph or other indexing services. Currently, clips are created via `POST /v1/clips` by the Extension after on-chain attestation.
 
 **Request Body**:
 
@@ -264,7 +264,7 @@ Receive EAS (Ethereum Attestation Service) webhook events to create clips.
 
 ### Clips
 
-#### POST /api/clips
+#### POST /v1/clips
 
 Create a clip from an EAS attestation.
 
@@ -324,7 +324,7 @@ Create a clip from an EAS attestation.
 
 ---
 
-#### GET /api/clips
+#### GET /v1/clips
 
 Get clips by user address or attestation ID.
 
@@ -355,7 +355,7 @@ Get clips by user address or attestation ID.
 **Example 1: Get single clip by attestation ID (with metadata)**
 
 ```http
-GET /api/clips?attestationId=0xabc123...&meta=true
+GET /v1/clips?attestationId=0xabc123...&meta=true
 ```
 
 **Response**: `200 OK`
@@ -385,7 +385,7 @@ GET /api/clips?attestationId=0xabc123...&meta=true
 **Example 1b: Get single clip (on-chain only)**
 
 ```http
-GET /api/clips?attestationId=0xabc123...&meta=false
+GET /v1/clips?attestationId=0xabc123...&meta=false
 ```
 
 **Response**: `200 OK`
@@ -418,7 +418,7 @@ GET /api/clips?attestationId=0xabc123...&meta=false
 **Example 2: List clips for a user (with metadata)**
 
 ```http
-GET /api/clips?userAddress=0x1234567890123456789012345678901234567890&limit=10&offset=0&meta=true
+GET /v1/clips?userAddress=0x1234567890123456789012345678901234567890&limit=10&offset=0&meta=true
 Authorization: Bearer <your-jwt-token>
 ```
 
@@ -468,7 +468,7 @@ Authorization: Bearer <your-jwt-token>
 **Example 2b: List clips for a user (on-chain only)**
 
 ```http
-GET /api/clips?userAddress=0x1234567890123456789012345678901234567890&limit=10&offset=0&meta=false
+GET /v1/clips?userAddress=0x1234567890123456789012345678901234567890&limit=10&offset=0&meta=false
 Authorization: Bearer <your-jwt-token>
 ```
 
@@ -604,7 +604,7 @@ GET /api/entries/abc123def456/clips?sort=newest&limit=20
 
 ### Collections
 
-#### POST /api/collections
+#### POST /v1/collections
 
 Create a new clip collection.
 
@@ -656,7 +656,7 @@ Create a new clip collection.
 
 ---
 
-#### GET /api/collections/:user/:slug
+#### GET /v1/collections/:user/:slug
 
 Get a collection by user address and slug.
 
@@ -672,7 +672,7 @@ Get a collection by user address and slug.
 **Example Request**:
 
 ```http
-GET /api/collections/0x1234567890123456789012345678901234567890/favorite-articles
+GET /v1/collections/0x1234567890123456789012345678901234567890/favorite-articles
 ```
 
 **Response**: `200 OK`
@@ -729,7 +729,7 @@ GET /api/collections/0x1234567890123456789012345678901234567890/favorite-article
 
 ---
 
-#### POST /api/collections/:id/clips
+#### POST /v1/collections/:id/clips
 
 Add a clip to a collection.
 
@@ -782,7 +782,7 @@ Add a clip to a collection.
 
 ---
 
-#### DELETE /api/collections/:id
+#### DELETE /v1/collections/:id
 
 Delete a collection.
 
@@ -797,7 +797,7 @@ Delete a collection.
 **Example Request**:
 
 ```http
-DELETE /api/collections/cm4xyz789abc
+DELETE /v1/collections/cm4xyz789abc
 Authorization: Bearer <your-jwt-token>
 ```
 
@@ -848,7 +848,7 @@ curl -X POST https://yo-backend.your-account.workers.dev/webhook/eas \
 ### Example 2: List User Clips
 
 ```bash
-curl -X GET "https://yo-backend.your-account.workers.dev/api/clips?user=0x1234567890123456789012345678901234567890&limit=10" \
+curl -X GET "https://yo-backend.your-account.workers.dev/v1/clips?user=0x1234567890123456789012345678901234567890&limit=10" \
   -H "Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9..."
 ```
 
@@ -861,7 +861,7 @@ curl -X GET https://yo-backend.your-account.workers.dev/api/entries/abc123def456
 ### Example 4: Create a Collection
 
 ```bash
-curl -X POST https://yo-backend.your-account.workers.dev/api/collections \
+curl -X POST https://yo-backend.your-account.workers.dev/v1/collections \
   -H "Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9..." \
   -H "Content-Type: application/json" \
   -d '{
@@ -875,7 +875,7 @@ curl -X POST https://yo-backend.your-account.workers.dev/api/collections \
 ### Example 5: Add Clip to Collection
 
 ```bash
-curl -X POST https://yo-backend.your-account.workers.dev/api/collections/cm4xyz789abc/clips \
+curl -X POST https://yo-backend.your-account.workers.dev/v1/collections/cm4xyz789abc/clips \
   -H "Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9..." \
   -H "Content-Type: application/json" \
   -d '{

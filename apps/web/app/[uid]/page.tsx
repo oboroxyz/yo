@@ -24,7 +24,7 @@ async function fetchUserClips(uid: string, page = 1, limit = 20): Promise<Hybrid
     const offset = (page - 1) * limit
 
     const response = await fetch(
-      `${API_BASE_URL}/api/clips?${queryParam}&limit=${limit}&offset=${offset}`,
+      `${API_BASE_URL}/v1/clips?${queryParam}&limit=${limit}&offset=${offset}`,
       {
         cache: 'no-store'
       }

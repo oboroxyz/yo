@@ -17,7 +17,7 @@ const API_BASE_URL = process.env.NEXT_PUBLIC_API_BASE_URL || 'http://localhost:8
 async function fetchClip(attestationId: string): Promise<HybridClip | null> {
   console.log('Fetching clip for attestationId:', attestationId, API_BASE_URL)
   try {
-    const response = await fetch(`${API_BASE_URL}/api/clips?attestationId=${attestationId}`, {
+    const response = await fetch(`${API_BASE_URL}/v1/clips?attestationId=${attestationId}`, {
       cache: 'no-store'
     })
 

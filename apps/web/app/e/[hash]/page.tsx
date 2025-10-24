@@ -34,7 +34,7 @@ async function fetchEntryClips(
   try {
     const offset = (page - 1) * limit
     const response = await fetch(
-      `${API_BASE_URL}/api/clips/entries/${hash}?limit=${limit}&offset=${offset}`,
+      `${API_BASE_URL}/v1/clips/entries/${hash}?limit=${limit}&offset=${offset}`,
       {
         cache: 'no-store'
       }

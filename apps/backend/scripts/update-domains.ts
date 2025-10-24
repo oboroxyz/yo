@@ -189,7 +189,7 @@ async function updateDomain(
 ): Promise<{ success: boolean; message: string }> {
   try {
     // Call backend API to trigger metadata enrichment
-    const response = await fetch(`${options.apiUrl}/api/domains/${domain.domainHash}/refresh`, {
+    const response = await fetch(`${options.apiUrl}/v1/domains/${domain.domainHash}/refresh`, {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json'

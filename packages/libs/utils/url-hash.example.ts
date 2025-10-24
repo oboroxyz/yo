@@ -26,7 +26,7 @@ async function fetchEntryClips(url: string) {
   try {
     const urlHash = await generateUrlHash(url)
 
-    const response = await fetch(`/api/clips/entries/${urlHash}`)
+    const response = await fetch(`/v1/clips/entries/${urlHash}`)
     const data = await response.json()
 
     return data
