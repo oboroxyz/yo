@@ -6,7 +6,7 @@ const ShareFarcasterUrl = (text: string, attestationId: string) => 'https://farc
   + encodeURIComponent(text || 'cliped!') +
   '&embeds[]=' + encodeURIComponent(`https://yo.box/p/${attestationId}`)
 
-const ShareOnX = (text: string, attestationId: string) => 'https://x.com/intent?text='
+const ShareOnX = (text: string, attestationId: string) => 'https://x.com/intent/post?text='
   + encodeURIComponent(text || 'cliped!') +
   '&url=' + encodeURIComponent(`https://yo.box/p/${attestationId}`)
 

@@ -1,4 +1,4 @@
-@import "./_base.css";
+@import "./_content-base.css";
 
 @utility btn {
   @apply px-4 py-1.5 flex items-center gap-2 cursor-pointer;
