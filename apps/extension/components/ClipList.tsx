@@ -19,7 +19,7 @@ export default function ClipList({ clip, variant = 'me' }: { clip: any; variant:
       <div className="flex flex-wrap items-center gap-1 py-1">
         {variant !== 'me' && (
           <>
-            <Avatar address={clip.attester} chain={base} className="h-4.5 w-4.5" />
+            <Avatar address={clip.attester} chain={base} className="!h-4.5 !w-4.5" />
             <Name address={clip.attester} chain={base} className="font-medium" />
           </>
         )}

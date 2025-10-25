@@ -75,7 +75,7 @@ export default async function User({ params, searchParams }: Props) {
   }
 
   return (
-    <div className="container mx-auto min-w-screen-xs">
+    <div className="container mx-auto max-w-screen-xs">
       <UserPage
         params={{ uid, address: address as `0x${string}` }}
         initialClips={clips}

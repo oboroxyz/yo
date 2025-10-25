@@ -12,11 +12,11 @@
     "global_fetch_strictly_public"
   ],
   "vars": {
-    "NEXTJS_ENV": "development",
+    "NEXTJS_ENV": "production",
     "NEXT_PUBLIC_PROJECT_NAME": "yo!",
     "NEXT_PUBLIC_ONCHAINKIT_API_KEY": "LlZuDKRZYRyy2jwEPAkQzzvoEQCmuQG7",
-    "NEXT_PUBLIC_URL": "http://localhost:3000",
-    "NEXT_PUBLIC_API_BASE_URL": "http://localhost:8787"
+    "NEXT_PUBLIC_API_BASE_URL": "https://api.yo.box",
+    "NEXT_PUBLIC_URL": "https://yo.box",
   },
   "assets": {
     "directory": ".open-next/assets",
@@ -35,15 +35,4 @@
       "bucket_name": "yo-web-cache"
     },
   ],
-  "env": {
-    "production": {
-      "vars": {
-        "NEXTJS_ENV": "production",
-        "NEXT_PUBLIC_PROJECT_NAME": "yo!",
-        "NEXT_PUBLIC_ONCHAINKIT_API_KEY": "LlZuDKRZYRyy2jwEPAkQzzvoEQCmuQG7",
-        "NEXT_PUBLIC_URL": "http://yo.box",
-        "NEXT_PUBLIC_API_BASE_URL": "http://api.yo.box"
-      }
-    }
-  },
 }

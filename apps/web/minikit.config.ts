@@ -7,11 +7,16 @@ const ROOT_URL = process.env.NEXT_PUBLIC_URL || process.env.VERCEL_URL;
  */
 export const minikitConfig = {
   accountAssociation: {
-    header: "",
-    payload: "",
-    signature: "",
+    header: "eyJmaWQiOjIwNzMxLCJ0eXBlIjoiY3VzdG9keSIsImtleSI6IjB4ZjYwZUY0NDQ4MmYyNDNFMjZEYTQ1MzcyZUY0M0JiNjFDNTI0ODMyRSJ9",
+    payload: "eyJkb21haW4iOiJ5by5ib3gifQ",
+    signature: "6aBbT14fjcBdHnuS/Fr2nxpJ6k+z9xQz/ymRgALwMFtVsv5F9zt0nI1dyeNfNvR95uw2wgtsT3EXMc7Su7+oqxw="
   },
-  frame: {
+  baseBuilder: {
+    allowedAddresses: [
+      "0x1C4e3C31623F12d8f0C17b75e53C186B991FF33B","0x79644701D0e1Ba5b196dE910D34C2Eec2bF2872a"
+    ],
+  },
+  miniapp: {
     version: "1",
     name: "yo!",
     subtitle: "Your onchain buddy",
@@ -23,11 +28,11 @@ export const minikitConfig = {
     homeUrl: ROOT_URL,
     webhookUrl: `${ROOT_URL}/api/webhook`,
     primaryCategory: "utility",
-    tags: [],
+    tags: ["bookmarking", "clips", "eas", "attestations"],
     heroImageUrl: `${ROOT_URL}/hero.png`,
     tagline: "",
     ogTitle: "yo!",
     ogDescription: "Your onchain buddy",
     ogImageUrl: `${ROOT_URL}/hero.png`,
-  },
+  }
 } as const;

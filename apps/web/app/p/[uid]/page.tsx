@@ -1,7 +1,9 @@
 'use server'
 import Clip, { type HybridClip } from '@yo-box/extension/components/Clip'
+import Ready from './Ready'
 import type { Metadata } from 'next'
 import { notFound } from 'next/navigation'
+import { generateMetadata as generateRootMetadata } from '../../layout'
 
 type Props = {
   params: Promise<{ uid: string }>
@@ -49,12 +51,26 @@ export const generateMetadata = async ({ params }: Props): Promise<Metadata> => 
   const image = clip.meta?.image
 
   return {
+    ...await generateRootMetadata(),
     title: `[yo!] ${title}`,
     description,
     openGraph: {
       title,
       description,
       images: image ? [image] : undefined
+    },
+    other: {
+      "fc:miniapp": JSON.stringify({
+        version: "1",
+        imageUrl: image || undefined,
+        button: {
+          title: `View clip on yo!`,
+          action: {
+            type: "launch_frame",
+            url: `${process.env.NEXT_PUBLIC_URL}/p/${uid}`,
+          }
+        }
+      })
     }
   }
 }
@@ -76,5 +92,5 @@ export default async function ClipPage({ params }: Props) {
     notFound()
   }
 
-  return <Clip clip={clip} />
+  return <><Ready /><Clip clip={clip} /></>
 }

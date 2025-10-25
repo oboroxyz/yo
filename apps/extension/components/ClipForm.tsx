@@ -9,7 +9,7 @@ import { ChatTextIcon, PlusIcon, ShareNetworkIcon, TagSimpleIcon } from '@phosph
 import { useEffect, useState } from 'react'
 import { useForm } from 'react-hook-form'
 import { baseSepolia } from 'viem/chains'
-import { useAccount } from 'wagmi'
+import { useAccount, useSwitchChain } from 'wagmi'
 import { browser } from 'wxt/browser'
 import { z } from 'zod'
 
@@ -34,6 +34,7 @@ export default function ClipForm() {
 
   const signer = useEthersSigner({ chainId: baseSepolia.id })
   const { address, chain } = useAccount()
+  const { switchChain } = useSwitchChain()
 
   // State for detected hashtags from comment
   const [detectedHashtags, setDetectedHashtags] = useState<string[]>([])
@@ -66,18 +67,18 @@ export default function ClipForm() {
 
 
   const onSubmit = async (data: Schema) => {
-    console.log('onSubmit:::::', signer, data, address)
+    console.log('onSubmit:::::', signer, data, address, chain)
     try {
+      if (chain?.id !== baseSepolia.id) {
+        switchChain({ chainId: baseSepolia.id })
+      }
+
       if (!signer || !data?.url) {
         throw new Error('Signer or URL not available')
       }
 
       if (!address) {
         throw new Error('Wallet not connected')
-      }
-
-      if (chain?.id !== baseSepolia.id) {
-        throw new Error('Please switch to the Base Sepolia network')
       }
 
       // Use detected hashtags from comment
@@ -87,7 +88,7 @@ export default function ClipForm() {
       const attestId = await attestClip(signer, data.url, data?.comment ?? '', finalTags)
       console.log('attestId---', attestId)
 
-      // Step 2: Create clip in backend
+      // Step 2: Create clip data in backend
       try {
         await createClipBackend(address as string, {
           attestationId: attestId,
@@ -107,7 +108,7 @@ export default function ClipForm() {
       // Post to Farcaster if checkbox is checked
       if (data.postToFarcaster && attestId) {
         // Use the EAS attestation UID in the embed URL
-        const embedUrl = `${window.location.origin.replace('extension', 'web')}/p/${attestId}`
+        const embedUrl = `https://yo.box//p/${attestId}`
 
         const castText = formatClipCast(data.url, data.comment, data.tags)
 

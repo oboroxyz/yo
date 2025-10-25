@@ -1,4 +1,5 @@
 'use client'
+import { useMiniKit } from '@coinbase/onchainkit/minikit'
 import {
   BookmarksSimpleIcon,
   ChatTeardropTextIcon,
@@ -9,6 +10,7 @@ import {
 import DarkModeButton from '@yo-box/extension/components/DarkModeButton'
 import FCIcon from '@yo-box/extension/components/svg/FC'
 import LogoIcon from '@yo-box/extension/components/svg/Logo'
+import { useEffect } from 'react'
 
 const LIST = [
   { icon: <BookmarksSimpleIcon weight="bold" size={22} />, text: "Clips" },
@@ -26,6 +28,14 @@ export default function Home() {
   // const { data, isLoading, error } = useQuickAuth<{
   //   userFid: string;
   // }>("/api/auth");
+
+  const { setMiniAppReady, isMiniAppReady } = useMiniKit()
+
+  useEffect(() => {
+    if (!isMiniAppReady) {
+      setMiniAppReady()
+    }
+  }, [setMiniAppReady, isMiniAppReady])
 
   return (
     <div className="full">

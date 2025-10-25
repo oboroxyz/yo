@@ -1,16 +1,13 @@
 import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
-  webpack: (config) => {
-    config.externals.push(
-      "pino-pretty",
-      "lokijs",
-      "encoding",
-      "react-router-dom",
-      "@react-native-async-storage/async-storage"
-    );
-    return config;
-  },
+  serverExternalPackages: [
+    "pino-pretty",
+    "lokijs",
+    "encoding",
+    "react-router-dom",
+    "@react-native-async-storage/async-storage",
+  ],
 };
 
 export default nextConfig;

@@ -1,3 +1,4 @@
+'use client'
 import ClipList from './ClipList'
 
 export interface ClipMetadata {

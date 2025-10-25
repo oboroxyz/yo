@@ -7,17 +7,17 @@ import "./web.css";
 
 export async function generateMetadata(): Promise<Metadata> {
   return {
-    title: `${minikitConfig.frame.name} - ${minikitConfig.frame.description}`,
-    description: minikitConfig.frame.description,
+    title: minikitConfig.miniapp.name,
+    description: minikitConfig.miniapp.description,
     other: {
       "fc:frame": JSON.stringify({
-        version: minikitConfig.frame.version,
-        imageUrl: minikitConfig.frame.heroImageUrl,
+        version: "1",
+        imageUrl: minikitConfig.miniapp.heroImageUrl,
         button: {
-          title: `Launch ${minikitConfig.frame.name}`,
+          title: `Launch ${minikitConfig.miniapp.name}`,
           action: {
-            name: `Launch ${minikitConfig.frame.name}`,
             type: "launch_frame",
+            url: process.env.NEXT_PUBLIC_URL
           },
         },
       }),
