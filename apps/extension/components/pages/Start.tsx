@@ -9,7 +9,7 @@ export default function StartPage() {
 
   return (
     <div className="p-2">
-      <div className="grid min-h-128 w-full place-items-center rounded-2xl bg-main px-5 shadow-lg">
+      <div className="grid min-h-128 w-full place-items-center rounded-2xl bg-main px-5">
         <div className="flex flex-col items-center gap-12 text-center">
           <h1 className="font-mono text-lg leading-none">
             <pre className="hidden">yo!</pre>

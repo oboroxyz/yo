@@ -12,13 +12,13 @@ import { baseSepolia } from 'viem/chains'
 import { useAccount, useSwitchChain } from 'wagmi'
 import { browser } from 'wxt/browser'
 import { z } from 'zod'
+import Share from './Share'
 
 export default function ClipForm() {
   const schema = z.object({
     url: z.string().min(1),
     comment: z.string().max(256).optional(),
-    tags: z.string().max(256).optional(),
-    postToFarcaster: z.boolean().optional()
+    tags: z.string().max(256).optional()
   })
   type Schema = z.infer<typeof schema>
 
@@ -38,6 +38,8 @@ export default function ClipForm() {
 
   // State for detected hashtags from comment
   const [detectedHashtags, setDetectedHashtags] = useState<string[]>([])
+  // State for attestation ID after clip creation
+  const [attestationId, setAttestationId] = useState<string | null>(null)
 
   useEffect(() => {
     browser.tabs.query({ active: true, currentWindow: true }).then((tabs) => {
@@ -50,8 +52,10 @@ export default function ClipForm() {
     setValue('tags', detectedHashtags.join(','))
   }, [detectedHashtags, setValue])
 
-  // Detect hashtags from comment (debounced)
+  // Watch form fields for Share component
   const comment = watch('comment')
+
+  // Detect hashtags from comment (debounced)
   useEffect(() => {
     const timer = setTimeout(() => {
       if (comment) {
@@ -67,7 +71,6 @@ export default function ClipForm() {
 
 
   const onSubmit = async (data: Schema) => {
-    console.log('onSubmit:::::', signer, data, address, chain)
     try {
       if (chain?.id !== baseSepolia.id) {
         switchChain({ chainId: baseSepolia.id })
@@ -87,6 +90,7 @@ export default function ClipForm() {
       // Step 1: Create on-chain attestation
       const attestId = await attestClip(signer, data.url, data?.comment ?? '', finalTags)
       console.log('attestId---', attestId)
+      setAttestationId(attestId)
 
       // Step 2: Create clip data in backend
       try {
@@ -102,22 +106,6 @@ export default function ClipForm() {
         toastManager.add({
           title: '⚠️ WARNING',
           description: 'On-chain attestation created but backend sync failed'
-        })
-      }
-
-      // Post to Farcaster if checkbox is checked
-      if (data.postToFarcaster && attestId) {
-        // Use the EAS attestation UID in the embed URL
-        const embedUrl = `https://yo.box//p/${attestId}`
-
-        const castText = formatClipCast(data.url, data.comment, data.tags)
-
-        // Open Warpcast composer with the Mini App embed URL pointing to the attestation
-        openWarpcastComposer(castText, embedUrl)
-
-        toastManager.add({
-          title: '📢 POSTING',
-          description: 'Opening Warpcast to share your clip attestation'
         })
       }
 
@@ -157,20 +145,11 @@ export default function ClipForm() {
         </div>
       )}
       <input type="hidden" {...register('tags')} />
-      <div>
-        <label htmlFor="postToFarcaster" className="flex cursor-pointer items-center gap-2">
-          {/** biome-ignore lint/correctness/useUniqueElementIds: ok */}
-          <input type="checkbox" id="postToFarcaster" {...register('postToFarcaster')} className="h-4 w-4" />
-          <span className="flex items-center gap-1 text-sm">
-            <ShareNetworkIcon size={16} weight="bold" />
-            Post to Farcaster
-          </span>
-        </label>
-      </div>
-      <button type="submit" className="btn-main justify-between font-bold uppercase">
+      <button type="submit" className="btn-outline mt-4 min-h-10 gap-2 font-bold uppercase">
         <span>Add</span>
         <PlusIcon size={16} weight="bold" />
       </button>
+      {attestationId && <Share text={comment} attestationId={attestationId} />}
     </form>
   )
 }

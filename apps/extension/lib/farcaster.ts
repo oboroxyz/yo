@@ -57,17 +57,12 @@ export function openWarpcastComposer(text: string, embedUrl?: string) {
 /**
  * Format clip text for Farcaster post with Mini App embed
  */
-export function formatClipCast(_url: string, comment?: string, tags?: string): string {
+export function formatClipCast(_url: string, comment?: string): string {
   // URL is passed but intentionally not included in text (shown in embed instead)
   let text = `[yo!] Clipped`;
 
   if (comment) {
     text += `\n\n"${comment}"`;
-  }
-
-  if (tags) {
-    const tagList = tags.split(",").map(tag => `#${tag.trim()}`).join(" ");
-    text += `\n\n${tagList}`;
   }
 
   return text;
