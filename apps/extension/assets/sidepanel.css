@@ -1,0 +1,54 @@
+@import "./_base.css";
+
+@utility btn {
+  @apply px-4 py-1.5 flex items-center gap-2 cursor-pointer;
+}
+
+@layer base {
+  html {
+    @apply text-black bg-zinc-50;
+  }
+
+  input,
+  textarea {
+    @apply border px-2 py-1.5 mb-3 bg-white dark:bg-black focus:outline-none;
+  }
+}
+
+@layer components {
+  .btn-outline {
+    @apply btn border-2 border-black dark:border-white transition-colors bg-transparent;
+  }
+
+  .btn-main {
+    @apply btn border-1 border-slate-400/10 transition-colors bg-main min-h-10 rounded-lg;
+  }
+
+  ul.menu-list {
+    @apply w-full border-black/50 border-t;
+
+    li {
+      @apply flex min-h-12 items-center border-black/50 border-b;
+
+      > a, button {
+        @apply flex w-full items-center justify-between gap-2 px-4 font-bold;
+      }
+    }
+  }
+
+  .form-inline {
+    @apply flex flex-col;
+
+    > div {
+      @apply flex items-start gap-2;
+    }
+
+    label {
+      @apply flex items-center gap-2;
+    }
+
+    textarea, input {
+      @apply w-full;
+    }
+  }
+}

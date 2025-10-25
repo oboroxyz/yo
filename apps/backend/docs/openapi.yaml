@@ -1,0 +1,1226 @@
+openapi: 3.0.3
+info:
+  title: yo! Backend API
+  description: |
+    Backend API for the yo! clip management system.
+
+    This API allows users to create clips via EAS attestations, manage collections,
+    and retrieve clip metadata. It includes ENS resolution, metadata enrichment,
+    and AI-powered tag suggestions.
+
+    ## Authentication
+
+    Most endpoints require JWT token authentication in the Authorization header:
+    ```
+    Authorization: Bearer <your-jwt-token>
+    ```
+
+    For development, you can use the X-User-Address header:
+    ```
+    X-User-Address: 0x1234567890123456789012345678901234567890
+    ```
+
+    ## Rate Limiting
+
+    All /api/* endpoints are rate-limited to 100 requests per 15 minutes per user.
+  version: 1.0.0
+  contact:
+    name: yo! API Support
+    url: https://api.yo.box
+  license:
+    name: MIT
+
+servers:
+  - url: https://yo-backend.your-account.workers.dev
+    description: Production server
+  - url: https://yo-backend-staging.your-account.workers.dev
+    description: Staging server
+  - url: http://localhost:8787
+    description: Development server
+
+tags:
+  - name: Health
+    description: Health check and service info endpoints
+  - name: Webhooks
+    description: EAS webhook integration endpoints
+  - name: Clips
+    description: Clip management and retrieval
+  - name: Domains
+    description: Domain statistics and URL listing
+  - name: Collections
+    description: Collection management endpoints
+
+paths:
+  /:
+    get:
+      summary: Get API info
+      tags: [Health]
+      operationId: getApiInfo
+      responses:
+        '200':
+          description: API information
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  name:
+                    type: string
+                    example: "yo! API"
+                  version:
+                    type: string
+                    example: "1.0.0"
+                  environment:
+                    type: string
+                    example: "production"
+
+  /health:
+    get:
+      summary: Health check
+      description: Check the health and database connectivity of the API service
+      tags: [Health]
+      operationId: healthCheck
+      responses:
+        '200':
+          description: Service is healthy
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  status:
+                    type: string
+                    enum: [healthy, unhealthy]
+                    example: "healthy"
+                  timestamp:
+                    type: string
+                    format: date-time
+                    example: "2025-01-20T10:00:00.000Z"
+                  database:
+                    type: string
+                    enum: [connected, disconnected]
+                    example: "connected"
+                  version:
+                    type: string
+                    example: "1.0.0"
+        '503':
+          description: Service is unhealthy
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HealthResponse'
+
+  /webhook/eas:
+    post:
+      summary: Receive EAS attestation webhook
+      description: |
+        Endpoint for receiving EAS attestation webhooks to create clips.
+
+        NOTE: This endpoint is reserved for future integration with The Graph or other
+        indexing services. Currently, clips are created via POST /api/clips by the Extension
+        after on-chain attestation.
+
+        Creates a clip record, triggers background metadata enrichment, and
+        auto-creates user profile if needed.
+      tags: [Webhooks]
+      operationId: createClipFromAttestation
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/EASWebhookPayload'
+      responses:
+        '201':
+          description: Clip created successfully
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ClipCreatedResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+
+  /api/clips:
+    post:
+      summary: Create a clip from EAS attestation
+      description: |
+        Create a clip from an EAS attestation. Called by Extension after creating on-chain attestation.
+
+        This triggers background metadata enrichment automatically.
+      tags: [Clips]
+      operationId: createClip
+      security:
+        - BearerAuth: []
+        - DevAddressHeader: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [attestationId, url]
+              properties:
+                attestationId:
+                  type: string
+                  description: EAS attestation ID
+                  example: "0xabc123..."
+                url:
+                  type: string
+                  format: uri
+                  description: URL being clipped
+                  example: "https://example.com/article"
+                comment:
+                  type: string
+                  description: User comment (optional)
+                  example: "Great article about blockchain!"
+      responses:
+        '201':
+          description: Clip created successfully
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: object
+                    properties:
+                      clipId:
+                        type: string
+                        example: "cm4abc123def"
+                      urlHash:
+                        type: string
+                        example: "abc123def456"
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+
+    get:
+      summary: Get clips by user address or attestation ID
+      description: |
+        Get clips using one of two modes:
+        - By userAddress: Returns a paginated list of clips for a specific user (public endpoint)
+        - By attestationId: Returns a single clip by EAS attestation ID (public endpoint)
+
+        Note: Must provide either userAddress OR attestationId, but not both.
+      tags: [Clips]
+      operationId: getClips
+      security:
+        - {} # Public endpoint
+      parameters:
+        - name: userAddress
+          in: query
+          required: false
+          description: Ethereum address of the user (for listing user clips)
+          schema:
+            type: string
+            pattern: '^0x[a-fA-F0-9]{40}$'
+            example: "0x1234567890123456789012345678901234567890"
+        - name: attestationId
+          in: query
+          required: false
+          description: EAS attestation ID (for getting a single clip)
+          schema:
+            type: string
+            example: "0xabc123..."
+        - $ref: '#/components/parameters/Limit'
+        - $ref: '#/components/parameters/Offset'
+      responses:
+        '200':
+          description: Clips retrieved successfully
+          content:
+            application/json:
+              schema:
+                oneOf:
+                  - type: object
+                    description: Single clip response (when using attestationId)
+                    properties:
+                      data:
+                        $ref: '#/components/schemas/Clip'
+                  - allOf:
+                      - $ref: '#/components/schemas/PaginatedResponse'
+                      - type: object
+                        description: Paginated list response (when using userAddress)
+                        properties:
+                          data:
+                            type: array
+                            items:
+                              $ref: '#/components/schemas/ClipWithMetadata'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+
+  /api/entries/{hash}:
+    get:
+      summary: Get URL entry metadata
+      description: Get metadata for a URL by its hash (public endpoint)
+      tags: [Clips]
+      operationId: getUrlEntry
+      parameters:
+        - name: hash
+          in: path
+          required: true
+          description: 16-character hex hash of the normalized URL
+          schema:
+            type: string
+            pattern: '^[a-f0-9]{16}$'
+            example: "abc123def456"
+      responses:
+        '200':
+          description: URL entry retrieved successfully
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    $ref: '#/components/schemas/UrlEntry'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /api/entries/{hash}/clips:
+    get:
+      summary: Get clips for a URL
+      description: Get all clips for a specific URL hash (public endpoint)
+      tags: [Clips]
+      operationId: getUrlClips
+      parameters:
+        - name: hash
+          in: path
+          required: true
+          description: 16-character hex hash of the normalized URL
+          schema:
+            type: string
+            pattern: '^[a-f0-9]{16}$'
+            example: "abc123def456"
+        - name: sort
+          in: query
+          description: Sort order for clips
+          schema:
+            type: string
+            enum: [newest, oldest, reputation]
+            default: newest
+        - $ref: '#/components/parameters/Limit'
+        - $ref: '#/components/parameters/Offset'
+      responses:
+        '200':
+          description: Clips retrieved successfully
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/PaginatedResponse'
+                  - type: object
+                    properties:
+                      data:
+                        type: array
+                        items:
+                          $ref: '#/components/schemas/ClipWithUser'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /api/domains/{hash}:
+    get:
+      summary: Get domain details
+      description: Get domain metadata and statistics by domain hash (public endpoint)
+      tags: [Domains]
+      operationId: getDomain
+      parameters:
+        - name: hash
+          in: path
+          required: true
+          description: 16-character hex hash of the domain
+          schema:
+            type: string
+            pattern: '^[a-f0-9]{16}$'
+            example: "abc123def456"
+      responses:
+        '200':
+          description: Domain retrieved successfully
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    $ref: '#/components/schemas/Domain'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /api/domains/{hash}/urls:
+    get:
+      summary: Get URLs for a domain
+      description: Get all URLs for a specific domain hash (public endpoint)
+      tags: [Domains]
+      operationId: getDomainUrls
+      parameters:
+        - name: hash
+          in: path
+          required: true
+          description: 16-character hex hash of the domain
+          schema:
+            type: string
+            pattern: '^[a-f0-9]{16}$'
+            example: "abc123def456"
+        - $ref: '#/components/parameters/Limit'
+        - $ref: '#/components/parameters/Offset'
+      responses:
+        '200':
+          description: URLs retrieved successfully
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/PaginatedResponse'
+                  - type: object
+                    properties:
+                      data:
+                        type: array
+                        items:
+                          $ref: '#/components/schemas/UrlEntry'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /api/domains:
+    get:
+      summary: Get popular domains
+      description: Get a list of popular domains sorted by total clips (public endpoint)
+      tags: [Domains]
+      operationId: getPopularDomains
+      parameters:
+        - $ref: '#/components/parameters/Limit'
+        - $ref: '#/components/parameters/Offset'
+      responses:
+        '200':
+          description: Domains retrieved successfully
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/PaginatedResponse'
+                  - type: object
+                    properties:
+                      data:
+                        type: array
+                        items:
+                          $ref: '#/components/schemas/Domain'
+
+  /api/collections:
+    post:
+      summary: Create a collection
+      description: Create a new clip collection
+      tags: [Collections]
+      operationId: createCollection
+      security:
+        - BearerAuth: []
+        - DevAddressHeader: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateCollectionRequest'
+      responses:
+        '201':
+          description: Collection created successfully
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    $ref: '#/components/schemas/Collection'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+
+  /api/collections/{user}/{slug}:
+    get:
+      summary: Get a collection
+      description: Get a collection by user address and slug
+      tags: [Collections]
+      operationId: getCollection
+      security:
+        - BearerAuth: []
+        - DevAddressHeader: []
+        - {} # Public collections don't require auth
+      parameters:
+        - name: user
+          in: path
+          required: true
+          description: Ethereum address of the collection owner
+          schema:
+            type: string
+            pattern: '^0x[a-fA-F0-9]{40}$'
+            example: "0x1234567890123456789012345678901234567890"
+        - name: slug
+          in: path
+          required: true
+          description: Collection slug
+          schema:
+            type: string
+            example: "favorite-articles"
+      responses:
+        '200':
+          description: Collection retrieved successfully
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    $ref: '#/components/schemas/CollectionWithClips'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /api/collections/{id}/clips:
+    post:
+      summary: Add clip to collection
+      description: Add a clip to a collection (owner or collaborator only)
+      tags: [Collections]
+      operationId: addClipToCollection
+      security:
+        - BearerAuth: []
+        - DevAddressHeader: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          description: Collection ID
+          schema:
+            type: string
+            example: "cm4xyz789abc"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AddClipToCollectionRequest'
+      responses:
+        '201':
+          description: Clip added to collection successfully
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    $ref: '#/components/schemas/CollectionClip'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+
+  /api/collections/{id}:
+    delete:
+      summary: Delete a collection
+      description: Delete a collection (owner only)
+      tags: [Collections]
+      operationId: deleteCollection
+      security:
+        - BearerAuth: []
+        - DevAddressHeader: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          description: Collection ID
+          schema:
+            type: string
+            example: "cm4xyz789abc"
+      responses:
+        '204':
+          description: Collection deleted successfully
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+
+components:
+  securitySchemes:
+    BearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+      description: JWT token with user address in payload
+    DevAddressHeader:
+      type: apiKey
+      in: header
+      name: X-User-Address
+      description: Development-only authentication via Ethereum address header
+
+  parameters:
+    Limit:
+      name: limit
+      in: query
+      description: Number of results per page (max 100)
+      schema:
+        type: integer
+        minimum: 1
+        maximum: 100
+        default: 50
+    Offset:
+      name: offset
+      in: query
+      description: Number of results to skip
+      schema:
+        type: integer
+        minimum: 0
+        default: 0
+
+  schemas:
+    EthereumAddress:
+      type: string
+      pattern: '^0x[a-fA-F0-9]{40}$'
+      example: "0x1234567890123456789012345678901234567890"
+
+    UrlHash:
+      type: string
+      pattern: '^[a-f0-9]{16}$'
+      example: "abc123def456"
+
+    EASWebhookPayload:
+      type: object
+      required: [attestationId, attester, recipient, data, timestamp]
+      properties:
+        attestationId:
+          type: string
+          example: "0xabc123..."
+        attester:
+          $ref: '#/components/schemas/EthereumAddress'
+        recipient:
+          $ref: '#/components/schemas/EthereumAddress'
+        data:
+          type: object
+          required: [url]
+          properties:
+            url:
+              type: string
+              format: uri
+              example: "https://example.com/article"
+            comment:
+              type: string
+              example: "Great article about blockchain!"
+            tags:
+              type: string
+              example: "blockchain,ethereum,web3"
+        timestamp:
+          type: integer
+          format: int64
+          example: 1705752300
+
+    ClipCreatedResponse:
+      type: object
+      properties:
+        data:
+          type: object
+          properties:
+            clipId:
+              type: string
+              example: "cm4abc123def"
+            urlHash:
+              $ref: '#/components/schemas/UrlHash'
+
+    UserProfile:
+      type: object
+      properties:
+        address:
+          $ref: '#/components/schemas/EthereumAddress'
+        ensName:
+          type: string
+          nullable: true
+          example: "vitalik.eth"
+        ensAvatar:
+          type: string
+          format: uri
+          nullable: true
+          example: "https://..."
+
+    ClipMetadata:
+      type: object
+      properties:
+        domain:
+          type: string
+          nullable: true
+          example: "example.com"
+        domainHash:
+          type: string
+          pattern: '^[a-f0-9]{16}$'
+          nullable: true
+          example: "abc123def456"
+        title:
+          type: string
+          nullable: true
+          example: "Example Article"
+        ogTitle:
+          type: string
+          nullable: true
+          example: "Example Article - Full Title"
+        description:
+          type: string
+          nullable: true
+          example: "This is an example article"
+        ogDescription:
+          type: string
+          nullable: true
+          example: "Open Graph description"
+        ogImage:
+          type: string
+          format: uri
+          nullable: true
+          example: "https://example.com/image.jpg"
+        favicon:
+          type: string
+          format: uri
+          nullable: true
+          example: "https://example.com/favicon.ico"
+        author:
+          type: string
+          nullable: true
+          example: "John Doe"
+        publishedDate:
+          type: string
+          format: date-time
+          nullable: true
+          example: "2025-01-15T00:00:00Z"
+        fetchStatus:
+          type: string
+          enum: [pending, completed, failed]
+          example: "completed"
+        lastFetchedAt:
+          type: string
+          format: date-time
+          nullable: true
+          example: "2025-01-20T10:01:00.000Z"
+
+    Tag:
+      type: object
+      properties:
+        name:
+          type: string
+          example: "blockchain"
+        source:
+          type: string
+          enum: [user, auto, ai, social]
+          example: "user"
+        confidence:
+          type: number
+          format: float
+          minimum: 0
+          maximum: 1
+          example: 1.0
+
+    Clip:
+      type: object
+      properties:
+        id:
+          type: string
+          example: "cm4abc123def"
+        attestationId:
+          type: string
+          example: "0xabc123..."
+        userAddress:
+          $ref: '#/components/schemas/EthereumAddress'
+        url:
+          type: string
+          format: uri
+          example: "https://example.com/article"
+        urlHash:
+          $ref: '#/components/schemas/UrlHash'
+        canonicalUrl:
+          type: string
+          format: uri
+          example: "https://example.com/article"
+        comment:
+          type: string
+          nullable: true
+          example: "Great article!"
+        createdAt:
+          type: string
+          format: date-time
+          example: "2025-01-20T10:00:00.000Z"
+        updatedAt:
+          type: string
+          format: date-time
+          example: "2025-01-20T10:00:00.000Z"
+
+    ClipWithMetadata:
+      type: object
+      properties:
+        id:
+          type: string
+          example: "cm4abc123def"
+        attestationId:
+          type: string
+          example: "0xabc123..."
+        userAddress:
+          $ref: '#/components/schemas/EthereumAddress'
+        url:
+          type: string
+          format: uri
+          example: "https://example.com/article"
+        urlHash:
+          $ref: '#/components/schemas/UrlHash'
+        comment:
+          type: string
+          nullable: true
+          example: "Great article!"
+        createdAt:
+          type: string
+          format: date-time
+          example: "2025-01-20T10:00:00.000Z"
+        user:
+          $ref: '#/components/schemas/UserProfile'
+        metadata:
+          $ref: '#/components/schemas/ClipMetadata'
+        tags:
+          type: array
+          items:
+            $ref: '#/components/schemas/Tag'
+
+    ClipWithUser:
+      type: object
+      properties:
+        id:
+          type: string
+          example: "cm4abc123def"
+        userAddress:
+          $ref: '#/components/schemas/EthereumAddress'
+        comment:
+          type: string
+          nullable: true
+          example: "Great article!"
+        createdAt:
+          type: string
+          format: date-time
+          example: "2025-01-20T10:00:00.000Z"
+        user:
+          $ref: '#/components/schemas/UserProfile'
+
+    UrlEntry:
+      type: object
+      properties:
+        urlHash:
+          $ref: '#/components/schemas/UrlHash'
+        normalizedUrl:
+          type: string
+          format: uri
+          example: "https://example.com/article"
+        domain:
+          type: string
+          example: "example.com"
+        domainHash:
+          type: string
+          pattern: '^[a-f0-9]{16}$'
+          example: "abc123def456"
+        clipCount:
+          type: integer
+          example: 15
+        firstClippedAt:
+          type: string
+          format: date-time
+          example: "2025-01-15T10:00:00.000Z"
+        lastClippedAt:
+          type: string
+          format: date-time
+          example: "2025-01-20T14:30:00.000Z"
+        # Metadata fields (embedded in url_entries table)
+        title:
+          type: string
+          nullable: true
+          example: "Example Article"
+        ogTitle:
+          type: string
+          nullable: true
+          example: "Example Article - Full Title"
+        description:
+          type: string
+          nullable: true
+          example: "This is an example article"
+        ogDescription:
+          type: string
+          nullable: true
+          example: "Open Graph description"
+        ogImage:
+          type: string
+          format: uri
+          nullable: true
+          example: "https://example.com/image.jpg"
+        favicon:
+          type: string
+          format: uri
+          nullable: true
+          example: "https://example.com/favicon.ico"
+        author:
+          type: string
+          nullable: true
+          example: "John Doe"
+        publishedDate:
+          type: string
+          format: date-time
+          nullable: true
+          example: "2025-01-15T00:00:00Z"
+        fetchStatus:
+          type: string
+          enum: [pending, completed, failed]
+          example: "completed"
+        lastFetchedAt:
+          type: string
+          format: date-time
+          nullable: true
+          example: "2025-01-20T10:01:00.000Z"
+
+    Domain:
+      type: object
+      properties:
+        id:
+          type: string
+          example: "cm4xyz789abc"
+        domain:
+          type: string
+          example: "example.com"
+        domainHash:
+          type: string
+          pattern: '^[a-f0-9]{16}$'
+          example: "abc123def456"
+        title:
+          type: string
+          nullable: true
+          example: "Example Website"
+        icon:
+          type: string
+          format: uri
+          nullable: true
+          example: "https://example.com/icon.png"
+        favicon:
+          type: string
+          format: uri
+          nullable: true
+          example: "https://example.com/favicon.ico"
+        description:
+          type: string
+          nullable: true
+          example: "A popular example website"
+        totalClips:
+          type: integer
+          example: 150
+        totalUrls:
+          type: integer
+          example: 45
+        firstClippedAt:
+          type: string
+          format: date-time
+          nullable: true
+          example: "2025-01-10T10:00:00.000Z"
+        lastClippedAt:
+          type: string
+          format: date-time
+          nullable: true
+          example: "2025-01-20T14:30:00.000Z"
+        createdAt:
+          type: string
+          format: date-time
+          example: "2025-01-10T10:00:00.000Z"
+        updatedAt:
+          type: string
+          format: date-time
+          example: "2025-01-20T14:30:00.000Z"
+
+    CreateCollectionRequest:
+      type: object
+      required: [name, slug, isPublic]
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 200
+          example: "My Favorite Articles"
+        slug:
+          type: string
+          minLength: 1
+          maxLength: 100
+          pattern: '^[a-z0-9-]+$'
+          example: "favorite-articles"
+        description:
+          type: string
+          maxLength: 1000
+          example: "A curated list of my favorite blockchain articles"
+        isPublic:
+          type: boolean
+          example: true
+
+    Collection:
+      type: object
+      properties:
+        id:
+          type: string
+          example: "cm4xyz789abc"
+        name:
+          type: string
+          example: "My Favorite Articles"
+        slug:
+          type: string
+          example: "favorite-articles"
+        description:
+          type: string
+          nullable: true
+          example: "A curated list of my favorite blockchain articles"
+        ownerAddress:
+          $ref: '#/components/schemas/EthereumAddress'
+        isPublic:
+          type: boolean
+          example: true
+        createdAt:
+          type: string
+          format: date-time
+          example: "2025-01-20T10:00:00.000Z"
+        updatedAt:
+          type: string
+          format: date-time
+          example: "2025-01-20T10:00:00.000Z"
+
+    CollectionWithClips:
+      allOf:
+        - $ref: '#/components/schemas/Collection'
+        - type: object
+          properties:
+            clipCount:
+              type: integer
+              example: 42
+            clips:
+              type: array
+              items:
+                type: object
+                properties:
+                  clipId:
+                    type: string
+                    example: "cm4abc123def"
+                  position:
+                    type: integer
+                    example: 1
+                  note:
+                    type: string
+                    nullable: true
+                    example: "Must read for understanding Ethereum"
+                  url:
+                    type: string
+                    format: uri
+                    example: "https://example.com/article"
+                  comment:
+                    type: string
+                    nullable: true
+                    example: "Great article!"
+                  metadata:
+                    $ref: '#/components/schemas/ClipMetadata'
+                  addedAt:
+                    type: string
+                    format: date-time
+                    example: "2025-01-20T10:00:00.000Z"
+
+    AddClipToCollectionRequest:
+      type: object
+      required: [clipId]
+      properties:
+        clipId:
+          type: string
+          example: "cm4abc123def"
+        position:
+          type: integer
+          example: 1
+        note:
+          type: string
+          maxLength: 500
+          example: "Must read for understanding Ethereum"
+
+    CollectionClip:
+      type: object
+      properties:
+        collectionId:
+          type: string
+          example: "cm4xyz789abc"
+        clipId:
+          type: string
+          example: "cm4abc123def"
+        position:
+          type: integer
+          example: 1
+        note:
+          type: string
+          nullable: true
+          example: "Must read for understanding Ethereum"
+        addedAt:
+          type: string
+          format: date-time
+          example: "2025-01-20T10:00:00.000Z"
+
+    PaginatedResponse:
+      type: object
+      properties:
+        pagination:
+          type: object
+          properties:
+            limit:
+              type: integer
+              example: 50
+            offset:
+              type: integer
+              example: 0
+            total:
+              type: integer
+              example: 150
+
+    HealthResponse:
+      type: object
+      properties:
+        status:
+          type: string
+          enum: [healthy, unhealthy]
+        database:
+          type: string
+          enum: [connected, disconnected]
+
+    ErrorResponse:
+      type: object
+      properties:
+        error:
+          type: object
+          properties:
+            message:
+              type: string
+              example: "Validation error"
+            code:
+              type: integer
+              example: 400
+            details:
+              type: object
+              additionalProperties: true
+
+  responses:
+    BadRequest:
+      description: Bad Request - Invalid request payload or parameters
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
+          example:
+            error:
+              message: "Validation error"
+              code: 400
+              details:
+                field: "data.url"
+                message: "Invalid URL format"
+
+    Unauthorized:
+      description: Unauthorized - Authentication required or invalid credentials
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
+          example:
+            error:
+              message: "Authentication required"
+              code: 401
+
+    Forbidden:
+      description: Forbidden - Authenticated but not authorized for this resource
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
+          example:
+            error:
+              message: "You do not have permission to access this resource"
+              code: 403
+
+    NotFound:
+      description: Not Found - Resource does not exist
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
+          example:
+            error:
+              message: "Resource not found"
+              code: 404
+
+    Conflict:
+      description: Conflict - Resource already exists
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
+          example:
+            error:
+              message: "Resource with this identifier already exists"
+              code: 409
+
+    TooManyRequests:
+      description: Too Many Requests - Rate limit exceeded
+      headers:
+        X-RateLimit-Limit:
+          schema:
+            type: integer
+          description: Request limit per time window
+        X-RateLimit-Remaining:
+          schema:
+            type: integer
+          description: Remaining requests in current window
+        X-RateLimit-Reset:
+          schema:
+            type: integer
+          description: Unix timestamp when the rate limit resets
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
+          example:
+            error:
+              message: "Too many requests. Please try again later."
+              code: 429
+
+    InternalServerError:
+      description: Internal Server Error - Server-side error occurred
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
+          example:
+            error:
+              message: "An internal server error occurred"
+              code: 500

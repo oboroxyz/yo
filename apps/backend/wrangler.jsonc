@@ -1,0 +1,58 @@
+{
+  "$schema": "../../node_modules/wrangler/config-schema.json",
+  "name": "yo-backend",
+  "main": "src/index.ts",
+  "compatibility_date": "2025-10-19",
+  "compatibility_flags": ["nodejs_compat"],
+  "vars": {
+    "ENVIRONMENT": "development",
+    "EAS_GRAPHQL_URL": "https://base-sepolia.easscan.org/graphql",
+    "CLIP_SCHEMA_ID": "0x82f0c11a0ce7f9202213b65d62e78f49334263a71275d23f16ea5b806a6e8438",
+    "ETHEREUM_RPC_URL": "https://eth-mainnet.g.alchemy.com/v2/X18LVxa99jkFHlFtcsZiF"
+  },
+  "secrets_store_secrets": [
+    {
+      "binding": "JWT_SECRET",
+      "store_id": "97afb9f31a864e728b81e32277f335e0",
+      "secret_name": "YO_JWT_SECRET"
+    }
+  ],
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "yo-db",
+      "database_id": "4fb7c2c3-1cbe-44db-bb49-6c75d415792d",
+      "preview_database_id": "da001010-35cd-40c3-a9b2-fadcb5c118d7"
+    }
+  ],
+  "kv_namespaces": [
+    {
+      "binding": "KV",
+      "id": "04fb2e351c8d4388b33fc0d18f726391",
+      "preview_id": "8207cfe948244920908aeb9e11c9c5ef"
+    }
+  ],
+  "ai": {
+    "binding": "AI"
+  },
+  "routes": [
+    {
+      "pattern": "api.yo.box",
+      "custom_domain": true
+    }
+  ],
+  "env": {
+    "production": {
+      "vars": {
+        "ENVIRONMENT": "production",
+        "EAS_GRAPHQL_URL": "https://base.easscan.org/graphql",
+        "CLIP_SCHEMA_ID": "0x82f0c11a0ce7f9202213b65d62e78f49334263a71275d23f16ea5b806a6e8438",
+        "ETHEREUM_RPC_URL": "https://eth-mainnet.g.alchemy.com/v2/X18LVxa99jkFHlFtcsZiF"
+      }
+    }
+  },
+  "observability": {
+    "enabled": true,
+    "head_sampling_rate": 1
+  }
+}

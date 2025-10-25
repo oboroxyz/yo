@@ -4,6 +4,9 @@ import App from "./App";
 
 export default defineContentScript({
   matches: ["*://*/*"],
+  excludeMatches: [
+    "*://keys.coinbase.com/*",
+  ],
   matchAboutBlank: true,
   cssInjectionMode: "ui",
 

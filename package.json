@@ -4,15 +4,17 @@
   "type": "module",
   "private": true,
   "scripts": {
+    "@be": "bun --filter @yo-box/backend",
     "@ext": "bun --filter @yo-box/extension",
     "@web": "bun --filter @yo-box/web"
   },
   "devDependencies": {
-    "@biomejs/biome": "^2.2.4",
-    "@types/bun": "latest"
+    "@biomejs/biome": "^2.2.6",
+    "@types/bun": "latest",
+    "wrangler": "^4.45.0"
   },
   "peerDependencies": {
-    "typescript": "^5"
+    "typescript": "^5.9.2"
   },
   "workspaces": [
     "apps/*",

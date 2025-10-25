@@ -1,0 +1,9 @@
+@import "../../extension/assets/_base.css";
+@source "../components/**/*.{jsx,tsx,html}";
+@source "../routes/**/*.{jsx,tsx,html}";
+@source "../../extension/components/**/*.{jsx,tsx,html}";
+@source "../../../packages/libs/components/**/*.{jsx,tsx,html}";
+
+.full {
+  @apply bg-main text-black dark:bg-slate-800 dark:text-main min-h-screen;
+}

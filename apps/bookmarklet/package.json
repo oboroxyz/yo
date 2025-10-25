@@ -1,0 +1,11 @@
+{
+  "name": "@yo-box/bookmarklet",
+  "module": "src/main.ts",
+  "type": "module",
+  "devDependencies": {
+    "@types/bun": "latest"
+  },
+  "peerDependencies": {
+    "typescript": "^5"
+  }
+}

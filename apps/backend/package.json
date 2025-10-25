@@ -1,0 +1,37 @@
+{
+  "name": "@yo-box/backend",
+  "type": "module",
+  "scripts": {
+    "dev": "bun dev:remote",
+    "dev:local": "wrangler dev",
+    "dev:remote": "wrangler dev --remote",
+    "deploy": "wrangler deploy --minify",
+    "cf-typegen": "wrangler types --env-interface CloudflareBindings",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "test:coverage": "vitest run --coverage",
+    "db:exec": "wrangler d1 execute yo-db --remote --preview",
+    "db:exec:production": "wrangler d1 execute yo-db --remote",
+    "db:migrate": "wrangler d1 migrations apply yo-db --remote --preview",
+    "db:migrate:production": "wrangler d1 migrations apply yo-db --remote",
+    "db:update:clips": "bun scripts/update-clips.ts",
+    "db:update:domains": "bun scripts/update-domains.ts",
+    "lint": "biome check .",
+    "lint:fix": "biome check --write ."
+  },
+  "dependencies": {
+    "@hono/zod-validator": "^0.7.4",
+    "@yo-box/libs": "workspace:*",
+    "drizzle-orm": "^0.44.6",
+    "graphql-request": "^7.3.1",
+    "hono": "^4.10.1",
+    "viem": "^2.38.3",
+    "zod": "^4.1.12"
+  },
+  "devDependencies": {
+    "@cloudflare/workers-types": "^4.20251011.0",
+    "@types/node": "^24.8.1",
+    "drizzle-kit": "^0.31.5",
+    "vitest": "^3.2.4"
+  }
+}
