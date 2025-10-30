@@ -1,5 +1,64 @@
-@import "./_content-base.css";
+.content-menu {
+  position: fixed;
+  top: 32px;
+  right: -47px;
+  z-index: 2147483647;
+  border-top: 2px solid #000;
+  border-bottom: 2px solid #000;
+  border-left: 2px solid #000;
+  border-right: 0;
+  background-color: var(--color-main, #F4FF75);
+  box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1),
+    0 4px 6px -4px rgba(0, 0, 0, 0.1);
+  transition: right 0.3s ease;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
 
-@utility btn {
-  @apply px-4 py-1.5 flex items-center gap-2 cursor-pointer;
+.content-menu:hover {
+  right: 0;
+}
+
+.content-menu__toggle {
+  position: absolute;
+  top: 4px;
+  left: -18px;
+  display: grid;
+  place-content: center;
+  width: 16px;
+  height: 22px;
+  border: 2px solid #000;
+  border-right: 0;
+  border-radius: 9999px 0 0 9999px;
+  background-color: var(--color-main, #F4FF75);
+}
+
+.content-menu__icon {
+  margin-right: -2px;
+  transition: transform 0.45s ease;
+}
+
+.content-menu:hover .content-menu__icon {
+  transform: rotate(180deg);
+}
+
+.content-menu__list-item {
+  display: grid;
+  place-content: center;
+  width: 45px;
+  height: 45px;
+}
+
+.content-menu__list-item + .content-menu__list-item {
+  border-top: 2px solid #000;
+}
+
+.content-menu__button {
+  width: 100%;
+  height: 100%;
+  background: transparent;
+  border: none;
+  cursor: pointer;
+  padding: 0;
 }
