@@ -1,9 +1,10 @@
-import { getConfig } from '@/lib/wagmi'
 import { OnchainKitProvider } from '@coinbase/onchainkit'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { useState } from 'react'
 import { base } from 'viem/chains'
 import { WagmiProvider } from 'wagmi'
+
+import { getConfig } from '@/lib/wagmi'
 
 // Environment variables are accessed at the top level to avoid HMR issues
 const CDP_API_KEY = import.meta.env.WXT_CDP_CLIENT_API_KEY

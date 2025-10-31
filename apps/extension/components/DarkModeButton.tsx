@@ -2,7 +2,8 @@
 import { Menu } from '@base-ui-components/react/menu'
 import { LaptopIcon, MoonIcon, SunDimIcon } from '@phosphor-icons/react'
 import { useSetAtom } from 'jotai'
-import { darkModeAtom, useDarkMode } from '../hooks/useDarkMode'
+
+import { darkModeAtom, useDarkMode } from '@/hooks/useDarkMode'
 
 const OPTIONS = [
   {

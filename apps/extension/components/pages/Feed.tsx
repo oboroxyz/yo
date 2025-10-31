@@ -1,10 +1,11 @@
+import { RssSimpleIcon } from '@phosphor-icons/react'
+import { useInfiniteQuery } from '@tanstack/react-query'
+
 import type { HybridClip } from '@/components/Clip'
 import ClipList from '@/components/ClipList'
 import Loading from '@/components/Loading'
 import MenuNav from '@/components/Menunav'
 import { fetchFeedClips } from '@/lib/api'
-import { RssSimpleIcon } from '@phosphor-icons/react'
-import { useInfiniteQuery } from '@tanstack/react-query'
 
 const PAGE_SIZE = 20
 

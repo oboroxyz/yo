@@ -1,8 +1,9 @@
-import Loading from '@/components/Loading'
-import Toast from '@/components/ui/Toast'
 import { useEffect } from 'react'
 import { Outlet, useLocation, useNavigate } from 'react-router'
 import { useAccount } from 'wagmi'
+
+import Loading from '@/components/Loading'
+import Toast from '@/components/ui/Toast'
 
 export default function Layout() {
   const { isConnecting, isConnected } = useAccount()
@@ -27,7 +28,7 @@ export default function Layout() {
           <Outlet />
         </>
       ) : (
-        <div className='grid min-h-160 w-full place-items-center'>
+        <div className="grid min-h-160 w-full place-items-center">
           <Loading />
         </div>
       )}

@@ -1,9 +1,10 @@
 'use client'
-import UniversalLink from './UniversalLink'
 import { Avatar, Name } from '@coinbase/onchainkit/identity'
 import { ClockIcon } from '@phosphor-icons/react'
 import { formatTimestamp, shortAddr } from '@yo-box/libs/utils/format'
 import { base } from 'viem/chains'
+
+import UniversalLink from './UniversalLink'
 
 export default function ClipList({ clip, variant = 'me' }: { clip: any; variant: 'url' | 'me' | 'feed' }) {
   return (
