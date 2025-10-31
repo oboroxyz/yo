@@ -4,6 +4,7 @@ import { BookmarksSimpleIcon, FoldersIcon } from '@phosphor-icons/react'
 import type { HybridClip } from '@yo-box/extension/components/Clip'
 import DarkModeButton from '@yo-box/extension/components/DarkModeButton'
 import { base } from 'viem/chains'
+
 import UserClipList from './UserClipList'
 
 interface UserPageProps {

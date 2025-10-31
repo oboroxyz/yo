@@ -1,22 +1,56 @@
-import MenuNav from '@/components/Menunav'
-import UserInfo from '@/components/UserInfo'
 import { getName } from '@coinbase/onchainkit/identity'
 import { ArrowUpRightIcon, SignOutIcon } from '@phosphor-icons/react'
-import { useEffect, useState } from 'react'
+import { type ChangeEvent, useEffect, useId, useState } from 'react'
 import { useNavigate } from 'react-router'
 import { base } from 'viem/chains'
 import { useAccount, useDisconnect } from 'wagmi'
 import { browser } from 'wxt/browser'
+
+import MenuNav from '@/components/Menunav'
+import UserInfo from '@/components/UserInfo'
+import { type ContentMenuPosition, getContentMenuPosition, setContentMenuPosition } from '@/lib/preferences'
 
 export default function Setting() {
   const navigate = useNavigate()
   const { disconnectAsync } = useDisconnect()
   const { address } = useAccount()
   const [userName, setUsername] = useState<string | null>(null)
+  const [contentMenuPosition, setContentMenuPositionState] = useState<ContentMenuPosition>('top-right')
+  const [isMenuPositionLoading, setIsMenuPositionLoading] = useState(true)
+  const [isMenuPositionSaving, setIsMenuPositionSaving] = useState(false)
 
   const handleSignOut = async () => {
     await disconnectAsync()
     navigate('/')
+  }
+
+  useEffect(() => {
+    let isMounted = true
+
+    const loadPosition = async () => {
+      const storedPosition = await getContentMenuPosition()
+      if (isMounted) {
+        setContentMenuPositionState(storedPosition)
+        setIsMenuPositionLoading(false)
+      }
+    }
+
+    void loadPosition()
+
+    return () => {
+      isMounted = false
+    }
+  }, [])
+
+  const handleContentMenuPositionChange = async (event: ChangeEvent<HTMLSelectElement>) => {
+    const nextPosition = event.target.value as ContentMenuPosition
+    setContentMenuPositionState(nextPosition)
+    setIsMenuPositionSaving(true)
+    try {
+      await setContentMenuPosition(nextPosition)
+    } finally {
+      setIsMenuPositionSaving(false)
+    }
   }
 
   useEffect(() => {
@@ -35,6 +69,24 @@ export default function Setting() {
         <div className="flex flex-col items-center justify-center gap-2">
           <UserInfo />
           <ul className="menu-list">
+            <li className='flex w-full items-center justify-between gap-2 px-4 font-bold'>
+              <span>Menu Position</span>
+              <select
+                id={useId()}
+                className="bg-transparent text-right"
+                value={contentMenuPosition}
+                onChange={handleContentMenuPositionChange}
+                disabled={isMenuPositionLoading || isMenuPositionSaving}
+              >
+                <option value="top-right">Top right (default)</option>
+                <option value="top-left">Top left</option>
+                <option value="bottom-right">Bottom right</option>
+                <option value="bottom-left">Bottom left</option>
+              </select>
+              {(isMenuPositionLoading || isMenuPositionSaving) && (
+                <p className="text-moderate text-xs">{isMenuPositionLoading ? 'Loading…' : 'Saving…'}</p>
+              )}
+            </li>
             <li>
               <button
                 type="button"

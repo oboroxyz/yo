@@ -1,17 +1,17 @@
-import { toastManager } from '@/components/ui/Toast'
-import { useEthersSigner } from '@/hooks/useEthersSigner'
-import { createClip as createClipBackend } from '@/lib/api'
-import { attestClip } from '@/lib/eas'
-import { formatClipCast, openWarpcastComposer } from '@/lib/farcaster'
-import { extractHashtags } from '@/lib/hashtag'
 import { zodResolver } from '@hookform/resolvers/zod'
-import { ChatTextIcon, PlusIcon, ShareNetworkIcon, TagSimpleIcon } from '@phosphor-icons/react'
+import { ChatTextIcon, PlusIcon, TagSimpleIcon } from '@phosphor-icons/react'
 import { useEffect, useState } from 'react'
 import { useForm } from 'react-hook-form'
 import { baseSepolia } from 'viem/chains'
 import { useAccount, useSwitchChain } from 'wagmi'
 import { browser } from 'wxt/browser'
 import { z } from 'zod'
+
+import { toastManager } from '@/components/ui/Toast'
+import { useEthersSigner } from '@/hooks/useEthersSigner'
+import { createClip as createClipBackend } from '@/lib/api'
+import { attestClip } from '@/lib/eas'
+import { extractHashtags } from '@/lib/hashtag'
 import Share from './Share'
 
 export default function ClipForm() {
@@ -39,7 +39,7 @@ export default function ClipForm() {
   // State for detected hashtags from comment
   const [detectedHashtags, setDetectedHashtags] = useState<string[]>([])
   // State for attestation ID after clip creation
-  const [attestationId, setAttestationId] = useState<string | null>(null)
+  const [attestationId, setAttestationId] = useState<`0x${string}` | null>(null)
 
   useEffect(() => {
     browser.tabs.query({ active: true, currentWindow: true }).then((tabs) => {
@@ -68,7 +68,6 @@ export default function ClipForm() {
 
     return () => clearTimeout(timer)
   }, [comment])
-
 
   const onSubmit = async (data: Schema) => {
     try {

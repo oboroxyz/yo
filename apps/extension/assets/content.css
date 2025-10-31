@@ -1,46 +1,97 @@
+:root {
+  --color-main: #F4FF75;
+  --position-y-padding: 32px;
+}
+
 .content-menu {
   position: fixed;
-  top: 32px;
-  right: -47px;
   z-index: 2147483647;
-  border-top: 2px solid #000;
-  border-bottom: 2px solid #000;
-  border-left: 2px solid #000;
-  border-right: 0;
-  background-color: var(--color-main, #F4FF75);
+  border: 2px solid #000;
+  background-color: var(--color-main);
   box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1),
     0 4px 6px -4px rgba(0, 0, 0, 0.1);
-  transition: right 0.3s ease;
   list-style: none;
   margin: 0;
   padding: 0;
 }
 
-.content-menu:hover {
-  right: 0;
+.content-menu--top {
+  top: var(--position-y-padding);
+}
+
+.content-menu--bottom {
+  bottom: var(--position-y-padding);
+}
+
+.content-menu--right {
+  right: -49px;
+  left: auto;
+  transition: right 0.3s ease;
+}
+
+.content-menu--right:hover {
+  right: -2px;
+}
+
+.content-menu--left {
+  left: -49px;
+  right: auto;
+  transition: left 0.3s ease;
+}
+
+.content-menu--left:hover {
+  left: -2px;
 }
 
 .content-menu__toggle {
   position: absolute;
-  top: 4px;
-  left: -18px;
   display: grid;
   place-content: center;
   width: 16px;
   height: 22px;
   border: 2px solid #000;
+  background-color: var(--color-main);
+}
+
+.content-menu--right .content-menu__toggle {
+  left: -18px;
   border-right: 0;
   border-radius: 9999px 0 0 9999px;
-  background-color: var(--color-main, #F4FF75);
+}
+
+.content-menu--left .content-menu__toggle {
+  right: -18px;
+  border-left: 0;
+  border-radius: 0 9999px 9999px 0;
+}
+
+.content-menu--top .content-menu__toggle {
+  top: 2px;
+}
+
+.content-menu--bottom .content-menu__toggle {
+  bottom: 2px;
 }
 
 .content-menu__icon {
-  margin-right: -2px;
   transition: transform 0.45s ease;
 }
 
-.content-menu:hover .content-menu__icon {
+.content-menu--right .content-menu__icon {
+  margin-right: -2px;
+}
+
+.content-menu--right:hover .content-menu__icon {
   transform: rotate(180deg);
+}
+
+.content-menu--left .content-menu__icon {
+  margin-left: -2px;
+  transform: rotate(180deg);
+}
+
+.content-menu--left:hover .content-menu__icon {
+  transform: rotate(0deg);
 }
 
 .content-menu__list-item {
