@@ -17,7 +17,7 @@
 
 @layer components {
   .btn-outline {
-    @apply btn border-2 border-black dark:border-white transition-colors bg-transparent;
+    @apply btn border-2 border-black dark:border-white transition-colors bg-transparent hover:bg-slate-400/5;
   }
 
   .btn-main {

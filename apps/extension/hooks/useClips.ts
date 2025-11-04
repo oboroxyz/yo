@@ -1,5 +1,4 @@
 import { useQuery } from '@tanstack/react-query'
-import { CLIP_SCHEMA_UID } from '@yo-box/libs/utils/eas'
 import {
   AttestationsQuery,
   type AttestationsResponse,
@@ -7,6 +6,8 @@ import {
   type TransformedAttestation
 } from '@yo-box/libs/utils/queries'
 import { request } from 'graphql-request'
+
+import { CLIP_SCHEMA_UID } from '@/lib/eas'
 
 interface UseClipsOptions {
   url?: string

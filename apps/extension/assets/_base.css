@@ -32,6 +32,9 @@
   .border-current {
     @apply border-black dark:border-zinc-50;
   }
+  .text-base {
+    @apply text-black dark:text-zinc-50;
+  }
   .text-moderate {
     @apply text-black/70 dark:text-zinc-50/70;
   }

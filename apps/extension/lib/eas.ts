@@ -1,4 +1,4 @@
-import { EAS, SchemaEncoder } from '@ethereum-attestation-service/eas-sdk'
+import { EAS, SchemaEncoder, ZERO_BYTES32 } from '@ethereum-attestation-service/eas-sdk-v2'
 import type { Signer } from 'ethers'
 
 // Base mainnet and Base Sepolia use the same EAS contract address
@@ -11,7 +11,17 @@ export const BOOKMARK_SCHEMA_UID = CLIP_SCHEMA_UID
 
 const eas = new EAS(EAS_CONTRACT_ADDRESS)
 
-export const attestClip = async (signer: Signer, url: string, comment: string, tags: string) => {
+interface AttestClipOptions {
+  refUID?: string
+}
+
+export const attestClip = async (
+  signer: Signer,
+  url: string,
+  comment: string,
+  tags: string,
+  options?: AttestClipOptions
+) => {
   try {
     await eas.connect(signer)
 
@@ -29,6 +39,7 @@ export const attestClip = async (signer: Signer, url: string, comment: string, t
         recipient: await signer.getAddress(),
         expirationTime: 0n,
         revocable: true,
+        refUID: options?.refUID ?? ZERO_BYTES32,
         data: encodedData
       }
     })
@@ -39,5 +50,17 @@ export const attestClip = async (signer: Signer, url: string, comment: string, t
   }
 }
 
-// Legacy export for backward compatibility
-export const attestBookmark = attestClip
+export const revokeClip = async (signer: Signer, uid: `0x${string}`) => {
+  try {
+    await eas.connect(signer)
+    const tx = await eas.revoke({
+      schema: CLIP_SCHEMA_UID,
+      data: { uid }
+    })
+
+    await tx.wait()
+  } catch (error) {
+    console.error('Error revoking clip attestation:', error)
+    throw error
+  }
+}

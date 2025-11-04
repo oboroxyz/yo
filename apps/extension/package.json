@@ -9,6 +9,8 @@
     "dev:firefox": "wxt -b firefox",
     "build": "wxt build",
     "build:firefox": "wxt build -b firefox",
+    "lint": "biome lint .",
+    "lint:fix": "biome lint --write .",
     "zip": "wxt zip",
     "zip:firefox": "wxt zip -b firefox",
     "compile": "tsc --noEmit",
@@ -17,7 +19,7 @@
   "dependencies": {
     "@base-ui-components/react": "^1.0.0-beta.4",
     "@coinbase/onchainkit": "^1.1.1",
-    "@ethereum-attestation-service/eas-sdk": "^2.9.1-beta.3",
+    "@ethereum-attestation-service/eas-sdk-v2": "^1.0.0-beta.1",
     "@farcaster/miniapp-sdk": "^0.1.10",
     "@hookform/resolvers": "^5.2.2",
     "@phosphor-icons/react": "^2.1.10",

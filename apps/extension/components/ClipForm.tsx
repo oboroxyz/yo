@@ -1,6 +1,12 @@
 import { zodResolver } from '@hookform/resolvers/zod'
-import { ChatTextIcon, PlusIcon, TagSimpleIcon } from '@phosphor-icons/react'
-import { useEffect, useState } from 'react'
+import {
+  ChatTextIcon,
+  PencilSimpleIcon,
+  PlusIcon,
+  TagSimpleIcon,
+  TrashSimpleIcon
+} from '@phosphor-icons/react'
+import { useEffect, useMemo, useState } from 'react'
 import { useForm } from 'react-hook-form'
 import { baseSepolia } from 'viem/chains'
 import { useAccount, useSwitchChain } from 'wagmi'
@@ -10,11 +16,18 @@ import { z } from 'zod'
 import { toastManager } from '@/components/ui/Toast'
 import { useEthersSigner } from '@/hooks/useEthersSigner'
 import { createClip as createClipBackend } from '@/lib/api'
-import { attestClip } from '@/lib/eas'
+import { attestClip, revokeClip } from '@/lib/eas'
 import { extractHashtags } from '@/lib/hashtag'
+import type { HybridClip } from './Clip'
 import Share from './Share'
 
-export default function ClipForm() {
+interface ClipFormProps {
+  mode?: 'create' | 'edit'
+  clip?: HybridClip | null
+  onSuccess?: (attestationId: `0x${string}`) => void
+}
+
+export default function ClipForm({ mode = 'create', clip = null, onSuccess }: ClipFormProps) {
   const schema = z.object({
     url: z.string().min(1),
     comment: z.string().max(256).optional(),
@@ -22,14 +35,24 @@ export default function ClipForm() {
   })
   type Schema = z.infer<typeof schema>
 
+  const isEditMode = mode === 'edit'
+  const SubmitIcon = isEditMode ? PencilSimpleIcon : PlusIcon
+  const initialTags = useMemo(() => clip?.tags ?? [], [clip?.tags])
+
   const {
     register,
     handleSubmit,
     setValue,
     watch,
+    reset,
     formState: { errors }
   } = useForm<Schema>({
-    resolver: zodResolver(schema)
+    resolver: zodResolver(schema),
+    defaultValues: {
+      url: clip?.url ?? '',
+      comment: clip?.comment ?? '',
+      tags: clip?.tags?.join(',') ?? ''
+    }
   })
 
   const signer = useEthersSigner({ chainId: baseSepolia.id })
@@ -37,15 +60,27 @@ export default function ClipForm() {
   const { switchChain } = useSwitchChain()
 
   // State for detected hashtags from comment
-  const [detectedHashtags, setDetectedHashtags] = useState<string[]>([])
+  const [detectedHashtags, setDetectedHashtags] = useState<string[]>(initialTags)
   // State for attestation ID after clip creation
   const [attestationId, setAttestationId] = useState<`0x${string}` | null>(null)
+  const [isSubmitting, setIsSubmitting] = useState(false)
+  const [isDeleting, setIsDeleting] = useState(false)
 
   useEffect(() => {
+    if (isEditMode) {
+      reset({
+        url: clip?.url ?? '',
+        comment: clip?.comment ?? '',
+        tags: clip?.tags?.join(',') ?? ''
+      })
+      setDetectedHashtags(initialTags)
+      return
+    }
+
     browser.tabs.query({ active: true, currentWindow: true }).then((tabs) => {
       setValue('url', tabs?.[0]?.url ?? '')
     })
-  }, [setValue])
+  }, [clip?.comment, clip?.tags, clip?.url, initialTags, isEditMode, reset, setValue])
 
   // Update hidden tags field when detected hashtags change
   useEffect(() => {
@@ -71,6 +106,8 @@ export default function ClipForm() {
 
   const onSubmit = async (data: Schema) => {
     try {
+      setIsSubmitting(true)
+
       if (chain?.id !== baseSepolia.id) {
         switchChain({ chainId: baseSepolia.id })
       }
@@ -86,8 +123,26 @@ export default function ClipForm() {
       // Use detected hashtags from comment
       const finalTags = detectedHashtags.join(',')
 
+      let previousAttestationId: `0x${string}` | undefined
+
+      if (isEditMode) {
+        if (!clip?.attestationId) {
+          throw new Error('Original attestation not found')
+        }
+
+        await revokeClip(signer, clip.attestationId)
+        previousAttestationId = clip.attestationId as `0x${string}`
+      }
+
       // Step 1: Create on-chain attestation
-      const attestId = await attestClip(signer, data.url, data?.comment ?? '', finalTags)
+      const attestId = await attestClip(signer, data.url, data?.comment ?? '', finalTags, {
+        refUID: previousAttestationId
+      })
+
+      if (!attestId) {
+        throw new Error('Failed to create attestation')
+      }
+
       console.log('attestId---', attestId)
       setAttestationId(attestId)
 
@@ -96,7 +151,8 @@ export default function ClipForm() {
         await createClipBackend(address as string, {
           attestationId: attestId,
           url: data.url,
-          comment: data?.comment ?? undefined
+          comment: data?.comment ?? undefined,
+          force: isEditMode ? true : undefined
         })
         console.log('Clip created in backend')
       } catch (backendError) {
@@ -109,14 +165,53 @@ export default function ClipForm() {
       }
 
       toastManager.add({
-        title: '✅ ADDED',
-        description: `Added - ${data.url}`
+        title: isEditMode ? '✅ UPDATED' : '✅ ADDED',
+        description: `${isEditMode ? 'Updated' : 'Added'} - ${data.url}`
       })
+
+      onSuccess?.(attestId)
     } catch (error) {
       toastManager.add({
         title: '⚠️ FAILED',
         description: error instanceof Error ? error.message : 'Unknown error'
       })
+    } finally {
+      setIsSubmitting(false)
+    }
+  }
+
+  const handleDelete = async () => {
+    if (!isEditMode || !clip?.attestationId) {
+      return
+    }
+
+    try {
+      setIsDeleting(true)
+
+      if (chain?.id !== baseSepolia.id) {
+        switchChain({ chainId: baseSepolia.id })
+      }
+
+      if (!signer) {
+        throw new Error('Signer not available')
+      }
+
+      await revokeClip(signer, clip.attestationId)
+      setAttestationId(null)
+
+      toastManager.add({
+        title: '✅ DELETED',
+        description: `Revoked - ${clip.url}`
+      })
+
+      onSuccess?.(clip.attestationId as `0x${string}`)
+    } catch (error) {
+      toastManager.add({
+        title: '⚠️ FAILED',
+        description: error instanceof Error ? error.message : 'Unknown error'
+      })
+    } finally {
+      setIsDeleting(false)
     }
   }
 
@@ -144,11 +239,28 @@ export default function ClipForm() {
         </div>
       )}
       <input type="hidden" {...register('tags')} />
-      <button type="submit" className="btn-outline mt-4 min-h-10 gap-2 font-bold uppercase">
-        <span>Add</span>
-        <PlusIcon size={16} weight="bold" />
-      </button>
-      {attestationId && <Share text={comment} attestationId={attestationId} />}
+      <div className="mt-4 flex gap-2">
+        <button
+          type="submit"
+          className="btn-outline min-h-10 flex-1 items-center justify-center gap-2 font-bold uppercase"
+          disabled={isSubmitting || isDeleting}
+        >
+          <SubmitIcon size={16} weight="bold" />
+          <span>{isEditMode ? 'Update' : 'Add'}</span>
+        </button>
+        {isEditMode && (
+          <button
+            type="button"
+            className='btn-outline min-h-10 flex-1 items-center justify-center gap-2 font-bold text-red-600 uppercase'
+            onClick={handleDelete}
+            disabled={isSubmitting || isDeleting}
+          >
+            <TrashSimpleIcon size={16} weight="bold" />
+            <span>Delete</span>
+          </button>
+        )}
+      </div>
+      {attestationId && !isDeleting && <Share text={comment} attestationId={attestationId} />}
     </form>
   )
 }

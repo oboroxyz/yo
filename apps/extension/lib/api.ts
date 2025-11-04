@@ -10,7 +10,7 @@ import type { HybridClip } from '@/components/Clip'
 export const API_BASE_URL =
   (typeof import.meta !== 'undefined' && import.meta.env?.WXT_API_URL) ||
   (typeof process !== 'undefined' && process.env?.WXT_API_BASE_URL) ||
-  'http://localhost:8787'
+  'https://api.yo.box'
 
 export interface CreateClipRequest {
   attestationId: string
@@ -56,13 +56,26 @@ export async function createClip(
   userAddress: string,
   data: CreateClipRequest
 ): Promise<CreateClipResponse> {
+  const payload: Record<string, unknown> = {
+    attestationId: data.attestationId,
+    url: data.url
+  }
+
+  if (typeof data.comment !== 'undefined') {
+    payload.comment = data.comment
+  }
+
+  if (typeof data.force !== 'undefined') {
+    payload.force = data.force
+  }
+
   const response = await fetch(`${API_BASE_URL}/v1/clips`, {
     method: 'POST',
     headers: {
       'Content-Type': 'application/json',
       'X-User-Address': userAddress
     },
-    body: JSON.stringify(data)
+    body: JSON.stringify(payload)
   })
 
   if (!response.ok) {
@@ -71,6 +84,34 @@ export async function createClip(
   }
 
   return response.json()
+}
+
+interface SingleClipResponse {
+  success: boolean
+  data: HybridClip | null
+}
+
+export async function fetchClipByAttestationId(attestationId: string): Promise<HybridClip> {
+  const params = new URLSearchParams({ attestationId, meta: 'true' })
+
+  const response = await fetch(`${API_BASE_URL}/v1/clips?${params.toString()}`, {
+    method: 'GET',
+    headers: {
+      'Content-Type': 'application/json'
+    }
+  })
+
+  if (!response.ok) {
+    throw new Error(`Failed to fetch clip: ${response.statusText}`)
+  }
+
+  const result: SingleClipResponse = await response.json()
+
+  if (!result.success || !result.data) {
+    throw new Error('Clip not found')
+  }
+
+  return result.data
 }
 
 export async function fetchFeedClips(page = 1, limit = 20): Promise<HybridClip[]> {

@@ -6,8 +6,9 @@
  */
 
 export {
-  generateUrlHash,
   areUrlsEquivalent,
   extractDomain,
   generateDomainHash,
-} from '@yo-box/libs/utils/url-hash'
+  generateUrlHash
+} from '@yo-box/libs/utils/url-hash';
+

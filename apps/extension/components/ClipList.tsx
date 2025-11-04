@@ -1,14 +1,17 @@
 'use client'
 import { Avatar, Name } from '@coinbase/onchainkit/identity'
-import { ClockIcon } from '@phosphor-icons/react'
+import { ClockIcon, PencilSimpleLineIcon } from '@phosphor-icons/react'
 import { formatTimestamp, shortAddr } from '@yo-box/libs/utils/format'
+import { Link } from 'react-router'
 import { base } from 'viem/chains'
 
 import UniversalLink from './UniversalLink'
 
 export default function ClipList({ clip, variant = 'me' }: { clip: any; variant: 'url' | 'me' | 'feed' }) {
+  const isEditable = variant === 'me' && !clip.revoked
+
   return (
-    <li key={clip.id} className="min-h-14 border-b px-3 py-2.5 leading-5">
+    <li key={clip.attestationId} className="relative min-h-14 border-b px-3 py-2.5 leading-5">
       {variant !== 'url' && (
         <UniversalLink href={clip.url} target="_blank" rel="noreferrer" className="hover:underline">
           <h3 className="inline-flex items-center gap-1.5 py-1 font-medium">
@@ -41,31 +44,45 @@ export default function ClipList({ clip, variant = 'me' }: { clip: any; variant:
           </div>
         )}
       </div>
-      <div className="flex items-center gap-1.5 px-0.5 text-moderate text-xxs">
-        <div className="flex items-center gap-0.5">
-          <ClockIcon size={14} className="shrink-0" />
-          <span>{formatTimestamp(clip.createdAt)}</span>
-        </div>
-        {clip.meta?.domain && (
-          <>
-            <span>·</span>
-            <div>{clip.meta.domain}</div>
-          </>
-        )}
-        {clip.attestationId && (
-          <>
-            <span>·</span>
-            <a
-              href={`https://base-sepolia.easscan.org/attestation/view/${clip.attestationId}`}
-              target="_blank"
-              className="underline"
-              rel="noreferrer"
-            >
-              {shortAddr(clip.attestationId, 10)}
-            </a>
-          </>
-        )}
-      </div>
+      <MetaInfo clip={clip} isEditable={isEditable} />
     </li>
+  )
+}
+
+export const MetaInfo = ({ clip, isEditable = false }: { clip: any; isEditable?: boolean }) => {
+  return (
+    <div className="flex items-center gap-1.5 px-0.5 text-moderate text-xxs">
+      <div className="flex items-center gap-0.5">
+        <ClockIcon size={14} className="shrink-0" />
+        <span>{formatTimestamp(clip.createdAt)}</span>
+      </div>
+      {clip.meta?.domain && (
+        <>
+          <span>·</span>
+          <div>{clip.meta.domain}</div>
+        </>
+      )}
+      {clip.attestationId && (
+        <>
+          <span>·</span>
+          <a
+            href={`https://base-sepolia.easscan.org/attestation/view/${clip.attestationId}`}
+            target="_blank"
+            className="underline"
+            rel="noreferrer"
+          >
+            {shortAddr(clip.attestationId, 10)}
+          </a>
+        </>
+      )}
+      {isEditable && (
+        <>
+          <span>·</span>
+          <Link to={`/edit?uid=${clip.attestationId}`} state={{ clip }} className="inline-flex items-center">
+            <PencilSimpleLineIcon size={14} className="shrink-0" />
+          </Link>
+        </>
+      )}
+    </div>
   )
 }
