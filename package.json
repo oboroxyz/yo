@@ -4,9 +4,9 @@
   "type": "module",
   "private": true,
   "scripts": {
-    "@be": "bun --filter @yo-box/backend",
-    "@ext": "bun --filter @yo-box/extension",
-    "@web": "bun --filter @yo-box/web"
+    "@be": "bun --elide-lines=0 --filter @yo-box/backend",
+    "@ext": "bun --elide-lines=0 --filter @yo-box/extension",
+    "@web": "bun --elide-lines=0 --filter @yo-box/web"
   },
   "devDependencies": {
     "@biomejs/biome": "^2.3.2",
