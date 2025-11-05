@@ -10,8 +10,8 @@ const MENU = [
 
 export default function MenuNav() {
   return (
-    <div className='sticky top-2 z-40 w-full bg-transparent px-2 backdrop-blur-sm'>
-      <nav className="grid h-12 w-full grid-cols-4 rounded-full border-1 border-slate-400/10 bg-main font-bold opacity-95 shadow-2xl">
+    <div className="sticky top-2 z-40 w-full px-2">
+      <nav className="grid h-12 w-full grid-cols-4 rounded-full border border-slate-400/10 bg-slate-800 dark:bg-black text-zinc-50 font-bold opacity-95 shadow-2xl backdrop-blur-sm">
         {MENU.map((item) => {
           const Icon = item.icon
           return (
@@ -19,7 +19,7 @@ export default function MenuNav() {
               key={item.to}
               to={item.to}
               className={({ isActive }) =>
-                `flex items-center justify-center gap-1 ${isActive ? 'text-black' : 'text-black/60'}`
+                `flex items-center justify-center gap-1 ${isActive ? '' : 'opacity-80 hover:opacity-100'}`
               }
             >
               <Icon size={22} weight="bold" />

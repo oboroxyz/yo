@@ -1,11 +1,18 @@
 'use client'
 import { Menu } from '@base-ui-components/react/menu'
 import { LaptopIcon, MoonIcon, SunDimIcon } from '@phosphor-icons/react'
-import { useSetAtom } from 'jotai'
+import type { ReactNode } from 'react'
 
-import { darkModeAtom, useDarkMode } from '@/hooks/useDarkMode'
+import { useDarkMode } from '@/hooks/useDarkMode'
+import type { ThemePreference } from '@/lib/preferences'
 
-const OPTIONS = [
+type ThemeOption = {
+  label: string
+  value: ThemePreference
+  icon: ReactNode
+}
+
+export const OPTIONS: ThemeOption[] = [
   {
     label: 'Light',
     value: 'light',
@@ -24,8 +31,7 @@ const OPTIONS = [
 ]
 
 export default function DarkModeMenu() {
-  const setDarkModee = useSetAtom(darkModeAtom)
-  const { isDark } = useDarkMode()
+  const { isDark, setTheme } = useDarkMode()
 
   return (
     <Menu.Root>
@@ -42,7 +48,7 @@ export default function DarkModeMenu() {
                 <button
                   type="button"
                   className="flex w-full cursor-pointer items-center justify-between gap-2 px-4 py-1.5 text-sm hover:bg-gray-400/20"
-                  onClick={() => setDarkModee(option.value as 'light' | 'dark' | 'system')}
+                  onClick={() => setTheme(option.value)}
                 >
                   {option.icon}
                   {option.label}

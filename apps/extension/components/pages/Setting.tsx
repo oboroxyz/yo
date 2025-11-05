@@ -8,7 +8,9 @@ import { browser } from 'wxt/browser'
 
 import MenuNav from '@/components/Menunav'
 import UserInfo from '@/components/UserInfo'
-import { type ContentMenuPosition, getContentMenuPosition, setContentMenuPosition } from '@/lib/preferences'
+import { type ContentMenuPosition, getContentMenuPosition, setContentMenuPosition, type ThemePreference } from '@/lib/preferences'
+import { OPTIONS } from '@/components/DarkModeButton'
+import { useDarkMode } from '@/hooks/useDarkMode'
 
 export default function Setting() {
   const navigate = useNavigate()
@@ -18,6 +20,9 @@ export default function Setting() {
   const [contentMenuPosition, setContentMenuPositionState] = useState<ContentMenuPosition>('top-right')
   const [isMenuPositionLoading, setIsMenuPositionLoading] = useState(true)
   const [isMenuPositionSaving, setIsMenuPositionSaving] = useState(false)
+  const { current: selectedTheme, setTheme } = useDarkMode()
+  const menuPositionSelectId = useId()
+  const themeSelectId = useId()
 
   const handleSignOut = async () => {
     await disconnectAsync()
@@ -53,6 +58,11 @@ export default function Setting() {
     }
   }
 
+  const handleThemeChange = (event: ChangeEvent<HTMLSelectElement>) => {
+    const nextTheme = event.target.value as ThemePreference
+    setTheme(nextTheme)
+  }
+
   useEffect(() => {
     const fetchName = async () => {
       if (!address) return
@@ -72,7 +82,7 @@ export default function Setting() {
             <li className='flex w-full items-center justify-between gap-2 px-4 font-bold'>
               <span>Menu Position</span>
               <select
-                id={useId()}
+                id={menuPositionSelectId}
                 className="bg-transparent text-right"
                 value={contentMenuPosition}
                 onChange={handleContentMenuPositionChange}
@@ -86,6 +96,21 @@ export default function Setting() {
               {(isMenuPositionLoading || isMenuPositionSaving) && (
                 <p className="text-moderate text-xs">{isMenuPositionLoading ? 'Loading…' : 'Saving…'}</p>
               )}
+            </li>
+            <li className='flex w-full items-center justify-between gap-2 px-4 font-bold'>
+              <span>Theme</span>
+              <select
+                id={themeSelectId}
+                className="bg-transparent text-right"
+                value={selectedTheme}
+                onChange={handleThemeChange}
+              >
+                {OPTIONS.map((option) => (
+                  <option key={option.value} value={option.value}>
+                    {option.label}
+                  </option>
+                ))}
+              </select>
             </li>
             <li>
               <button

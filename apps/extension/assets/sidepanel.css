@@ -17,10 +17,10 @@
   }
 
   ul.menu-list {
-    @apply w-full border-black/50 border-t;
+    @apply w-full border-t;
 
     li {
-      @apply flex min-h-12 items-center border-black/50 border-b;
+      @apply flex min-h-12 items-center border-b;
 
       > a, button {
         @apply flex w-full items-center justify-between gap-2 px-4 font-bold hover:cursor-pointer;
@@ -43,4 +43,5 @@
       @apply w-full text-sm;
     }
   }
+
 }

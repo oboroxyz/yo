@@ -68,7 +68,7 @@ export default function TabInfo({ clip }: { clip?: ClipPreview }) {
         <img src={tab.favIconUrl} alt={tab.title} className="h-6 w-6" />
         <span className="text-sm">{tab.title}</span>
       </h3>
-      <div className="mt-1.5 overflow-hidden text-black/70 text-xs">
+      <div className="mt-1.5 overflow-hidden text-moderate text-xs">
         <span className="flex pl-1">
           <LinkIcon size={16} className="mr-1.5 shrink-0" />
           <p className="overflow-hidden text-ellipsis whitespace-nowrap">{tab.url}</p>

@@ -70,8 +70,8 @@ export default function Home() {
       <MenuNav />
       <div className="relative mt-6">
         <UserInfo />
-        <Link to="/add" className="btn-main absolute top-1 right-3 flex h-10 w-10 items-center justify-center rounded-full p-0">
-          <PlusIcon size={24}/>
+        <Link to="/add" className="bg-slate-800 dark:bg-black text-zinc-50 absolute top-1 right-3 flex h-10 w-10 items-center justify-center rounded-full p-1 shadow-xl">
+          <PlusIcon size={20} weight="bold" />
         </Link>
         <ul className="*:sm:-ml-1 grid min-h-10 w-full grid-cols-2 font-sm *:ml-0 *:flex *:h-full *:items-center *:justify-center *:gap-0.5 *:border-b-2">
           <li className="border-current font-medium">

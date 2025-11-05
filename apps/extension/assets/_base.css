@@ -17,7 +17,11 @@
   @apply px-4 py-1.5 flex items-center gap-2 cursor-pointer;
 }
 
-@utility style-base {
+@utility bg-base-style {
+  @apply bg-zinc-50 dark:bg-slate-800;
+}
+
+@utility text-base-style {
   @apply bg-zinc-50 text-black dark:bg-slate-800 dark:text-zinc-50;
 }
 
@@ -32,7 +36,7 @@
 
   html,
   body {
-    @apply style-base min-h-screen;
+    @apply bg-base-style text-base-style min-h-screen;
   }
 }
 
