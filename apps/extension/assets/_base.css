@@ -13,6 +13,14 @@
   --text-xxs-line-height: 0.7rem;
 }
 
+@utility btn {
+  @apply px-4 py-1.5 flex items-center gap-2 cursor-pointer;
+}
+
+@utility style-base {
+  @apply bg-zinc-50 text-black dark:bg-slate-800 dark:text-zinc-50;
+}
+
 @layer base {
   *,
   ::after,
@@ -24,7 +32,7 @@
 
   html,
   body {
-    @apply bg-zinc-50 text-black dark:bg-slate-800 dark:text-zinc-50 min-h-screen;
+    @apply style-base min-h-screen;
   }
 }
 

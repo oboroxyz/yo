@@ -1,14 +1,6 @@
 @import "./_base.css";
 
-@utility btn {
-  @apply px-4 py-1.5 flex items-center gap-2 cursor-pointer;
-}
-
 @layer base {
-  html {
-    @apply text-black bg-zinc-50;
-  }
-
   input,
   textarea {
     @apply border px-2 py-1.5 mb-3 bg-white dark:bg-black focus:outline-none;
@@ -31,7 +23,7 @@
       @apply flex min-h-12 items-center border-black/50 border-b;
 
       > a, button {
-        @apply flex w-full items-center justify-between gap-2 px-4 font-bold;
+        @apply flex w-full items-center justify-between gap-2 px-4 font-bold hover:cursor-pointer;
       }
     }
   }
@@ -48,7 +40,7 @@
     }
 
     textarea, input {
-      @apply w-full;
+      @apply w-full text-sm;
     }
   }
 }
