@@ -34,9 +34,9 @@ export default function Share({
         onClick={() =>
           browser.windows.create({
             url: ShareFarcasterUrl(text || '', attestationId),
+            type: 'popup',
             height: 600,
             width: 400,
-            state: 'minimized'
           })
         }
       >
@@ -48,9 +48,9 @@ export default function Share({
         onClick={() =>
           browser.windows.create({
             url: ShareOnX(text || '', attestationId),
+            type: 'popup',
             height: 600,
             width: 400,
-            state: 'minimized'
           })
         }
       >
