@@ -1,5 +1,4 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
-import type { Storage } from 'webextension-polyfill'
 
 import {
   DEFAULT_THEME_PREFERENCE,
@@ -34,10 +33,17 @@ export function useDarkMode(): UseDarkModeResult {
 
   const isDark = theme === 'system' ? prefersDarkMode : theme === 'dark'
 
-  const browserApi = useMemo(() => (globalThis as unknown as { browser?: { storage?: { onChanged?: { addListener: Function; removeListener: Function } } } }).browser, [])
+  const browserApi = useMemo(
+    () => (globalThis as unknown as { browser?: { storage?: Record<string, { onChanged?: { addListener: Function; removeListener: Function } }> } }).browser,
+    []
+  )
+  const chromeApi = useMemo(
+    () => (globalThis as unknown as { chrome?: { storage?: Record<string, any> } }).chrome,
+    []
+  )
   const extensionStorageAvailable = useMemo(
-    () => Boolean(browserApi?.storage?.[themePreferenceStorageArea]),
-    [browserApi]
+    () => Boolean(browserApi?.storage?.[themePreferenceStorageArea] || chromeApi?.storage?.[themePreferenceStorageArea]),
+    [browserApi, chromeApi]
   )
 
   useEffect(() => {
@@ -51,7 +57,7 @@ export function useDarkMode(): UseDarkModeResult {
     }
 
     const handleBrowserStorageChange = (
-      changes: Record<string, Storage.StorageChange>,
+      changes: Record<string, { newValue?: unknown }>,
       areaName: string
     ) => {
       if (areaName !== themePreferenceStorageArea) {
@@ -84,12 +90,23 @@ export function useDarkMode(): UseDarkModeResult {
 
     void loadThemePreference()
 
-    if (extensionStorageAvailable && browserApi?.storage?.onChanged) {
-      browserApi.storage.onChanged.addListener(handleBrowserStorageChange)
+    if (extensionStorageAvailable) {
+      if (browserApi?.storage?.onChanged) {
+        browserApi.storage.onChanged.addListener(handleBrowserStorageChange)
 
-      return () => {
-        isMounted = false
-        browserApi.storage.onChanged.removeListener(handleBrowserStorageChange)
+        return () => {
+          isMounted = false
+          browserApi.storage.onChanged.removeListener(handleBrowserStorageChange)
+        }
+      }
+
+      if (chromeApi?.storage?.onChanged) {
+        chromeApi.storage.onChanged.addListener(handleBrowserStorageChange)
+
+        return () => {
+          isMounted = false
+          chromeApi.storage.onChanged.removeListener(handleBrowserStorageChange)
+        }
       }
     }
 
@@ -99,7 +116,7 @@ export function useDarkMode(): UseDarkModeResult {
       isMounted = false
       window.removeEventListener('storage', handleLocalStorageChange)
     }
-  }, [browserApi, extensionStorageAvailable])
+  }, [browserApi, chromeApi, extensionStorageAvailable])
 
   useEffect(() => {
     const handleDarkModePreferredChange = (event: MediaQueryListEvent) => {

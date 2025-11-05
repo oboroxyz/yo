@@ -24,7 +24,38 @@ type BrowserStorageArea = {
 function getBrowserStorageArea(): BrowserStorageArea | null {
   const browserApi = (globalThis as unknown as { browser?: { storage?: Record<string, BrowserStorageArea> } }).browser
   const storageArea = browserApi?.storage?.[STORAGE_AREA]
-  return storageArea ?? null
+  if (storageArea) {
+    return storageArea
+  }
+
+  const chromeApi = (globalThis as unknown as { chrome?: { storage?: Record<string, any>; runtime?: { lastError?: Error } } }).chrome
+  const chromeStorageArea = chromeApi?.storage?.[STORAGE_AREA]
+  if (chromeStorageArea) {
+    return {
+      get: (keys) =>
+        new Promise((resolve, reject) => {
+          chromeStorageArea.get(keys ?? null, (result: Record<string, unknown>) => {
+            if (chromeApi?.runtime?.lastError) {
+              reject(chromeApi.runtime.lastError)
+            } else {
+              resolve(result ?? {})
+            }
+          })
+        }),
+      set: (items) =>
+        new Promise((resolve, reject) => {
+          chromeStorageArea.set(items, () => {
+            if (chromeApi?.runtime?.lastError) {
+              reject(chromeApi.runtime.lastError)
+            } else {
+              resolve()
+            }
+          })
+        })
+    }
+  }
+
+  return null
 }
 
 function getLocalStorage(): Storage | null {
@@ -49,6 +80,14 @@ export async function getContentMenuPosition(): Promise<ContentMenuPosition> {
       if (isContentMenuPosition(stored)) {
         return stored
       }
+    } else {
+      const local = getLocalStorage()
+      if (local) {
+        const stored = local.getItem(CONTENT_MENU_POSITION_KEY)
+        if (isContentMenuPosition(stored)) {
+          return stored
+        }
+      }
     }
   } catch (error) {
     console.warn('Failed to read content menu position from storage', error)
@@ -61,6 +100,12 @@ export async function setContentMenuPosition(position: ContentMenuPosition) {
   const storage = getBrowserStorageArea()
   if (storage) {
     await storage.set({ [CONTENT_MENU_POSITION_KEY]: position })
+    return
+  }
+
+  const local = getLocalStorage()
+  if (local) {
+    local.setItem(CONTENT_MENU_POSITION_KEY, position)
   }
 }
 
