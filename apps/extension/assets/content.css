@@ -5,6 +5,7 @@
 
 .content-menu {
   position: fixed;
+  color: #000;
   z-index: 2147483647;
   border: 2px solid #000;
   background-color: var(--color-main);

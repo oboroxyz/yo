@@ -1,5 +1,5 @@
 import { getName } from '@coinbase/onchainkit/identity'
-import { ArrowUpRightIcon, SignOutIcon } from '@phosphor-icons/react'
+import { ArrowUpRightIcon, SignOutIcon, UserSquareIcon, MoonIcon, TextIndentIcon } from '@phosphor-icons/react'
 import { type ChangeEvent, useEffect, useId, useState } from 'react'
 import { useNavigate } from 'react-router'
 import { base } from 'viem/chains'
@@ -80,7 +80,7 @@ export default function Setting() {
           <UserInfo />
           <ul className="menu-list">
             <li className='flex w-full items-center justify-between gap-2 px-4 font-bold'>
-              <span>Menu Position</span>
+              <span className="flex items-center gap-1.5"><TextIndentIcon size={22} weight="regular" />Menu Position</span>
               <select
                 id={menuPositionSelectId}
                 className="bg-transparent text-right"
@@ -98,7 +98,7 @@ export default function Setting() {
               )}
             </li>
             <li className='flex w-full items-center justify-between gap-2 px-4 font-bold'>
-              <span>Theme</span>
+              <span className="flex items-center gap-1.5"><MoonIcon size={22} weight="duotone" />Theme</span>
               <select
                 id={themeSelectId}
                 className="bg-transparent text-right"
@@ -122,14 +122,14 @@ export default function Setting() {
                   })
                 }}
               >
-                <span className="">My Page</span>
-                <ArrowUpRightIcon size={20} />
+                <span className="flex items-center gap-1.5"><UserSquareIcon size={24} weight="duotone" />My Page</span>
+                <ArrowUpRightIcon size={20} className="text-moderate" />
               </button>
             </li>
             <li>
               <button type="button" onClick={handleSignOut}>
-                <span>Signout</span>
-                <SignOutIcon size={20} weight="bold" />
+                <span className="flex items-center gap-1.5">
+                  <SignOutIcon size={22} weight="regular" />Signout</span>
               </button>
             </li>
           </ul>

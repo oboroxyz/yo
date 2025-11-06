@@ -1,3 +1,4 @@
+import { Avatar, Name } from '@coinbase/onchainkit/identity'
 import { zodResolver } from '@hookform/resolvers/zod'
 import {
   ChatTextIcon,
@@ -12,14 +13,15 @@ import { baseSepolia } from 'viem/chains'
 import { useAccount, useSwitchChain } from 'wagmi'
 import { browser } from 'wxt/browser'
 import { z } from 'zod'
+import { base } from 'viem/chains'
 
 import { toastManager } from '@/components/ui/Toast'
+import type { HybridClip } from '@/components/Clip'
+import Share from '@/components/Share'
 import { useEthersSigner } from '@/hooks/useEthersSigner'
 import { createClip as createClipBackend } from '@/lib/api'
 import { attestClip, revokeClip } from '@/lib/eas'
 import { extractHashtags } from '@/lib/hashtag'
-import type { HybridClip } from './Clip'
-import Share from './Share'
 
 interface ClipFormProps {
   mode?: 'create' | 'edit'
@@ -216,17 +218,18 @@ export default function ClipForm({ mode = 'create', clip = null, onSuccess }: Cl
   }
 
   return (
-    <form className="form-inline p-4" onSubmit={handleSubmit(onSubmit)}>
+    <form className="p-4" onSubmit={handleSubmit(onSubmit)}>
       <input type="hidden" {...register('url')} />
       <div>
-        <label htmlFor="comment">
-          <ChatTextIcon size={16} weight="bold" className="mt-1" />
-        </label>
-        <textarea className="w-full resize-none" placeholder="Add comment here" {...register('comment')} />
+        <div className="flex items-center gap-1.5 mb-1.5">
+          <Avatar address={address} chain={base} className="h-4.5 w-4.5 overflow-hidden rounded-full" />
+          <Name address={address} chain={base} className="font-bold" />
+        </div>
+        <textarea className="w-full resize-none mb-0 text-sm" placeholder="Comment something #nice" {...register('comment')} />
       </div>
       {detectedHashtags.length > 0 && (
-        <div className="flex items-center">
-          <label htmlFor="tags">
+        <div className="flex items-center gap-1 px-1">
+          <label htmlFor="tags" className="text-moderate">
             <TagSimpleIcon size={16} weight="bold" />
           </label>
           <div className="flex flex-wrap gap-1.5 px-0.5">

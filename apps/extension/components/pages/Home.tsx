@@ -1,13 +1,14 @@
-
-import { fetchUserClips } from '@/lib/api'
 import { BookmarksSimpleIcon, FoldersIcon, PlusIcon } from '@phosphor-icons/react'
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router'
 import { useAccount } from 'wagmi'
-import type { HybridClip } from '../Clip'
-import ClipList from '../ClipList'
-import MenuNav from '../Menunav'
-import UserInfo from '../UserInfo'
+
+import type { HybridClip } from '@/components/Clip'
+import ClipList from '@/components/ClipList'
+import MenuNav from '@/components/Menunav'
+import UserInfo from '@/components/UserInfo'
+import Loading from '@/components/Loading'
+import { fetchUserClips } from '@/lib/api'
 
 export default function Home() {
   const { address } = useAccount()
@@ -70,7 +71,7 @@ export default function Home() {
       <MenuNav />
       <div className="relative mt-6">
         <UserInfo />
-        <Link to="/add" className="bg-slate-800 dark:bg-black text-zinc-50 absolute top-1 right-3 flex h-10 w-10 items-center justify-center rounded-full p-1 shadow-xl">
+        <Link to="/add" className="menu absolute top-1 right-3 flex h-10 w-10 items-center justify-center rounded-full p-1 shadow-xl">
           <PlusIcon size={20} weight="bold" />
         </Link>
         <ul className="*:sm:-ml-1 grid min-h-10 w-full grid-cols-2 font-sm *:ml-0 *:flex *:h-full *:items-center *:justify-center *:gap-0.5 *:border-b-2">
@@ -84,7 +85,7 @@ export default function Home() {
           </li>
         </ul>
         {loading && page === 1 ? (
-          <div className="p-4 text-center">Loading...</div>
+          <Loading className="my-6" />
         ) : (
           <>
             <ul>

@@ -9,7 +9,7 @@ export default function StartPage() {
 
   return (
     <div className="p-2">
-      <div className="grid min-h-128 w-full place-items-center rounded-2xl bg-main px-5">
+      <div className="grid min-h-128 w-full place-items-center rounded-2xl bg-main text-black px-5">
         <div className="flex flex-col items-center gap-12 text-center">
           <h1 className="font-mono text-lg leading-none">
             <pre className="hidden">yo!</pre>
@@ -21,9 +21,9 @@ export default function StartPage() {
             <img src={'./logo.svg'} alt="yo!" className="w-14" />
             <p className="text-lg">Your onchain buddy</p>
           </div>
-          <div className="w-full min-w-52">
+          <div className="w-full min-w-48">
             <button
-              className="btn-outline w-full justify-between font-bold uppercase"
+              className="btn-outline w-full justify-between font-bold border-black"
               type="button"
               onClick={() => handleConnect()}
             >

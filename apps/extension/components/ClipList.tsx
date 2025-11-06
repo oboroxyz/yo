@@ -51,7 +51,7 @@ export default function ClipList({ clip, variant = 'me' }: { clip: any; variant:
 
 export const MetaInfo = ({ clip, isEditable = false }: { clip: any; isEditable?: boolean }) => {
   return (
-    <div className="flex items-center gap-1.5 px-0.5 text-moderate text-xxs">
+    <div className="flex items-center gap-1.5 px-0.5 text-moderate text-xxs flex-wrap">
       <div className="flex items-center gap-0.5">
         <ClockIcon size={14} className="shrink-0" />
         <span>{formatTimestamp(clip.createdAt)}</span>

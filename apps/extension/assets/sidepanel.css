@@ -1,19 +1,15 @@
 @import "./_base.css";
 
 @layer base {
-  input,
-  textarea {
-    @apply border px-2 py-1.5 mb-3 bg-white dark:bg-black focus:outline-none;
-  }
 }
 
 @layer components {
   .btn-outline {
-    @apply btn border-2 border-black dark:border-white transition-colors bg-transparent hover:bg-slate-400/5;
+    @apply btn border-2 border-black dark:border-white bg-transparent hover:bg-slate-400/10 hover:rounded-lg transition-all duration-400 rounded;
   }
 
   .btn-main {
-    @apply btn border-1 border-slate-400/10 transition-colors bg-main min-h-10 rounded-lg;
+    @apply btn border border-slate-400/10 transition-colors bg-main min-h-10 rounded-lg;
   }
 
   ul.menu-list {
@@ -27,21 +23,4 @@
       }
     }
   }
-
-  .form-inline {
-    @apply flex flex-col;
-
-    > div {
-      @apply flex items-start gap-2;
-    }
-
-    label {
-      @apply flex items-center gap-2;
-    }
-
-    textarea, input {
-      @apply w-full text-sm;
-    }
-  }
-
 }
