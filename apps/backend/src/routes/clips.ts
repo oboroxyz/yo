@@ -16,6 +16,7 @@ import {
   getHybridEntryClipsByHash,
   getHybridFeedClips,
   getHybridUserClips,
+  searchHybridFeedClips,
   storeUserTags
 } from '../services/clip'
 import { resolveENSAddress } from '../services/ens'
@@ -59,7 +60,14 @@ const ClipListQuerySchema = z
 const FeedQuerySchema = z.object({
   limit: z.coerce.number().int().min(1).max(100).default(20),
   offset: z.coerce.number().int().min(0).default(0),
-  meta: z.coerce.boolean().default(true)
+  meta: z.coerce.boolean().default(true),
+  search: z
+    .string()
+    .trim()
+    .min(1)
+    .max(256)
+    .optional()
+    .transform((val) => (val && val.length > 0 ? val : undefined))
 })
 
 /**
@@ -261,16 +269,25 @@ clipRoutes.get('/', zValidator('query', ClipListQuerySchema), async (c) => {
  * - Ordered by createdAt descending (newest first)
  */
 clipRoutes.get('/feed', zValidator('query', FeedQuerySchema), async (c) => {
-  const { limit, offset, meta } = c.req.valid('query')
+  const { limit, offset, meta, search } = c.req.valid('query')
 
   try {
-    const clips = await getHybridFeedClips(
-      c.env.DB,
-      c.env.EAS_GRAPHQL_URL,
-      c.env.CLIP_SCHEMA_ID,
-      { limit, offset },
-      meta
-    )
+    const clips = search
+      ? await searchHybridFeedClips(
+          c.env.DB,
+          c.env.EAS_GRAPHQL_URL,
+          c.env.CLIP_SCHEMA_ID,
+          search,
+          { limit, offset },
+          meta
+        )
+      : await getHybridFeedClips(
+          c.env.DB,
+          c.env.EAS_GRAPHQL_URL,
+          c.env.CLIP_SCHEMA_ID,
+          { limit, offset },
+          meta
+        )
 
     return c.json(formatSuccess(clips))
   } catch (error) {

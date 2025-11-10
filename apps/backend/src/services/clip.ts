@@ -639,6 +639,69 @@ export async function getHybridFeedClips(
   )
 }
 
+export async function searchHybridFeedClips(
+  db: D1Database,
+  graphqlUrl: string,
+  schemaId: string,
+  searchTerm: string,
+  options: PaginationOptions,
+  includeMeta = true
+): Promise<HybridClip[]> {
+  const terms = searchTerm
+    .trim()
+    .toLowerCase()
+    .split(/\s+/)
+    .filter((term) => term.length >= 3)
+
+  if (terms.length === 0) {
+    return []
+  }
+
+  const searchableColumns = [
+    "LOWER(COALESCE(c.comment, ''))",
+    'LOWER(c.url)',
+    "LOWER(COALESCE(c.tags, ''))",
+    "LOWER(COALESCE(ue.title, ''))",
+    "LOWER(COALESCE(ue.description, ''))",
+    "LOWER(COALESCE(ue.domain, ''))",
+    'LOWER(c.user_address)'
+  ]
+
+  const perTermClause = `(${searchableColumns.map((column) => `${column} LIKE ?`).join(' OR ')})`
+  const whereClause = terms.map(() => perTermClause).join(' AND ')
+
+  const sql = `SELECT DISTINCT c.attestation_id
+    FROM clips c
+    LEFT JOIN url_entries ue ON c.url_hash = ue.url_hash
+    WHERE ${whereClause}
+    ORDER BY c.created_at DESC
+    LIMIT ? OFFSET ?`
+
+  const bindings: Array<string | number> = []
+  for (const term of terms) {
+    const likeTerm = `%${term}%`
+    for (let i = 0; i < searchableColumns.length; i += 1) {
+      bindings.push(likeTerm)
+    }
+  }
+  bindings.push(options.limit, options.offset)
+
+  const result = await db.prepare(sql).bind(...bindings).all<{ attestation_id: string }>()
+  const attestationIds = result.results?.map((row) => row.attestation_id) ?? []
+
+  if (attestationIds.length === 0) {
+    return []
+  }
+
+  const clips = await Promise.all(
+    attestationIds.map((attestationId) =>
+      getHybridClipByAttestationId(db, graphqlUrl, attestationId, includeMeta)
+    )
+  )
+
+  return clips.filter((clip): clip is HybridClip => Boolean(clip))
+}
+
 /**
  * Get hybrid entry clips (clips for a specific URL)
  *

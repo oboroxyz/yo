@@ -94,7 +94,7 @@ export default function Home() {
               ))}
             </ul>
             {clips.length === 0 && !loading && (
-              <div className="p-4 text-center text-moderate">No clips yet</div>
+              <div className="p-4 text-center text-moderate text-base">No clips yet</div>
             )}
             {hasMore && (
               <div className="border-t p-4">

@@ -8,7 +8,7 @@ import type { HybridClip } from '@/components/Clip'
 
 // Support both browser (import.meta.env) and Node.js (process.env) contexts
 export const API_BASE_URL =
-  (typeof import.meta !== 'undefined' && import.meta.env?.WXT_API_URL) ||
+  (typeof import.meta !== 'undefined' && import.meta.env?.WXT_API_BASE_URL) ||
   (typeof process !== 'undefined' && process.env?.WXT_API_BASE_URL) ||
   'https://api.yo.box'
 
@@ -114,10 +114,18 @@ export async function fetchClipByAttestationId(attestationId: string): Promise<H
   return result.data
 }
 
-export async function fetchFeedClips(page = 1, limit = 20): Promise<HybridClip[]> {
+export async function fetchFeedClips(page = 1, limit = 20, search?: string): Promise<HybridClip[]> {
   try {
-    const offset = (page - 1) * limit
-    const response = await fetch(`${API_BASE_URL}/v1/clips/feed?limit=${limit}&offset=${offset}`, {
+    const params = new URLSearchParams({
+      limit: String(limit),
+      offset: String((page - 1) * limit)
+    })
+
+    if (search && search.trim().length > 0) {
+      params.set('search', search.trim())
+    }
+
+    const response = await fetch(`${API_BASE_URL}/v1/clips/feed?${params.toString()}`, {
       headers: {
         'Content-Type': 'application/json'
       }

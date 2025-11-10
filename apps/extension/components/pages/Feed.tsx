@@ -1,6 +1,6 @@
 import { MagnifyingGlassIcon, RssSimpleIcon } from '@phosphor-icons/react'
 import { useInfiniteQuery } from '@tanstack/react-query'
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 
 import type { HybridClip } from '@/components/Clip'
 import ClipList from '@/components/ClipList'
@@ -11,6 +11,26 @@ import { fetchFeedClips } from '@/lib/api'
 const PAGE_SIZE = 20
 
 export default function Feed() {
+  const [searchTerm, setSearchTerm] = useState('')
+  const [debouncedSearch, setDebouncedSearch] = useState('')
+
+  const sanitizedSearch = useMemo(() => {
+    const words = searchTerm
+      .trim()
+      .split(/\s+/)
+      .filter((word) => word.length >= 3)
+
+    return words.join(' ')
+  }, [searchTerm])
+
+  useEffect(() => {
+    const handler = setTimeout(() => {
+      setDebouncedSearch(sanitizedSearch)
+    }, 450)
+
+    return () => clearTimeout(handler)
+  }, [sanitizedSearch])
+
   const {
     data: clips,
     isLoading,
@@ -19,42 +39,16 @@ export default function Feed() {
     hasNextPage,
     isFetchingNextPage,
     refetch
-  } = useInfiniteQuery<HybridClip[], Error, HybridClip[], ['feed-clips'], number>({
-    queryKey: ['feed-clips'],
-    queryFn: ({ pageParam = 1 }) => fetchFeedClips(pageParam, PAGE_SIZE),
+  } = useInfiniteQuery<HybridClip[], Error, HybridClip[], ['feed-clips', string], number>({
+    queryKey: ['feed-clips', debouncedSearch],
+    queryFn: ({ pageParam = 1 }) => fetchFeedClips(pageParam, PAGE_SIZE, debouncedSearch || undefined),
     getNextPageParam: (lastPage, pages) => (lastPage.length === PAGE_SIZE ? pages.length + 1 : undefined),
     initialPageParam: 1,
     select: (data) => data.pages.flat()
   })
   const clipItems = clips ?? []
-  const [searchTerm, setSearchTerm] = useState('')
-  const normalizedSearch = searchTerm.trim().toLowerCase()
-
-  const filteredClips = useMemo(() => {
-    if (!normalizedSearch) {
-      return clipItems
-    }
-
-    return clipItems.filter((clip) => {
-      const haystacks: Array<string | null | undefined> = [
-        clip.comment,
-        clip.url,
-        clip.meta?.title,
-        clip.meta?.description,
-        clip.meta?.domain,
-        clip.attester
-      ]
-
-      if (Array.isArray(clip.tags)) {
-        haystacks.push(clip.tags.join(' '))
-      }
-
-      return haystacks.some((value) => value?.toLowerCase().includes(normalizedSearch))
-    })
-  }, [clipItems, normalizedSearch])
-
-  const showEmptyState = !isLoading && !isError && !normalizedSearch && clipItems.length === 0
-  const showNoMatches = !isLoading && !isError && !!normalizedSearch && filteredClips.length === 0
+  const showEmptyState = !isLoading && !isError && !debouncedSearch && clipItems.length === 0
+  const showNoMatches = !isLoading && !isError && !!debouncedSearch && clipItems.length === 0
 
   return (
     <div className="flex h-full min-h-screen flex-col">
@@ -93,17 +87,17 @@ export default function Feed() {
 
         {showEmptyState && <div className="py-6 text-center text-moderate text-sm">No clips yet.</div>}
         {showNoMatches && (
-          <div className="py-6 text-center text-moderate text-sm">No matches found for “{searchTerm}”.</div>
+          <div className="py-6 text-center text-moderate text-sm">No matches found for “{debouncedSearch}”.</div>
         )}
 
-        {filteredClips.length > 0 && (
+        {clipItems.length > 0 && (
           <>
             <h2 className="flex items-center gap-2 border-b p-2 font-medium text-lg">
               <RssSimpleIcon size={22} />
               Global feed
             </h2>
             <ul>
-              {filteredClips.map((clip) => (
+              {clipItems.map((clip) => (
                 <ClipList key={clip.attestationId} clip={clip} variant="feed" />
               ))}
             </ul>
