@@ -17,6 +17,7 @@ import {
   getHybridFeedClips,
   getHybridUserClips,
   searchHybridFeedClips,
+  searchHybridUserClips,
   storeUserTags
 } from '../services/clip'
 import { resolveENSAddress } from '../services/ens'
@@ -39,7 +40,13 @@ const ClipListQuerySchema = z
     attestationId: z.string().min(1).optional(),
     limit: z.coerce.number().int().min(1).max(100).default(20),
     offset: z.coerce.number().int().min(0).default(0),
-    meta: z.coerce.boolean().default(true)
+    meta: z.coerce.boolean().default(true),
+    search: z
+      .string()
+      .trim()
+      .max(256)
+      .optional()
+      .transform((val) => (val && val.length > 0 ? val : undefined))
   })
   .refine((data) => data.userAddress || data.ensName || data.attestationId, {
     message: 'Either userAddress, ensName, or attestationId must be provided'
@@ -64,7 +71,6 @@ const FeedQuerySchema = z.object({
   search: z
     .string()
     .trim()
-    .min(1)
     .max(256)
     .optional()
     .transform((val) => (val && val.length > 0 ? val : undefined))
@@ -207,7 +213,7 @@ clipRoutes.post('/', authMiddleware, zValidator('json', CreateClipSchema), async
  * - meta=false: Returns on-chain only
  */
 clipRoutes.get('/', zValidator('query', ClipListQuerySchema), async (c) => {
-  const { userAddress, ensName, attestationId, limit, offset, meta } = c.req.valid('query')
+  const { userAddress, ensName, attestationId, limit, offset, meta, search } = c.req.valid('query')
 
   try {
     // Single clip by attestation ID
@@ -238,14 +244,24 @@ clipRoutes.get('/', zValidator('query', ClipListQuerySchema), async (c) => {
 
     // List clips by user address (or resolved ENS address)
     if (resolvedAddress) {
-      const clips = await getHybridUserClips(
-        c.env.DB,
-        c.env.EAS_GRAPHQL_URL,
-        c.env.CLIP_SCHEMA_ID, // Clip-specific schema ID
-        resolvedAddress,
-        { limit, offset },
-        meta
-      )
+      const clips = search
+        ? await searchHybridUserClips(
+            c.env.DB,
+            c.env.EAS_GRAPHQL_URL,
+            c.env.CLIP_SCHEMA_ID,
+            resolvedAddress,
+            search,
+            { limit, offset },
+            meta
+          )
+        : await getHybridUserClips(
+            c.env.DB,
+            c.env.EAS_GRAPHQL_URL,
+            c.env.CLIP_SCHEMA_ID,
+            resolvedAddress,
+            { limit, offset },
+            meta
+          )
       return c.json(formatSuccess(clips))
     }
 

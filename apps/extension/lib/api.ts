@@ -158,21 +158,30 @@ export async function fetchFeedClips(page = 1, limit = 20, search?: string): Pro
  * @param limit - Number of clips per page
  * @returns Promise with array of clips
  */
-export async function fetchUserClips(uid: string, page = 1, limit = 20): Promise<HybridClip[]> {
+export async function fetchUserClips(
+  uid: string,
+  page = 1,
+  limit = 20,
+  search?: string
+): Promise<HybridClip[]> {
   try {
-    // Check if uid is an address or ENS name
     const isAddress = /^0x[a-fA-F0-9]{40}$/.test(uid)
-    const queryParam = isAddress ? `userAddress=${uid}` : `ensName=${uid}`
-    const offset = (page - 1) * limit
+    const params = new URLSearchParams({
+      limit: String(limit),
+      offset: String((page - 1) * limit)
+    })
 
-    const response = await fetch(
-      `${API_BASE_URL}/v1/clips?${queryParam}&limit=${limit}&offset=${offset}`,
-      {
-        headers: {
-          'Content-Type': 'application/json'
-        }
+    params.set(isAddress ? 'userAddress' : 'ensName', uid)
+
+    if (search && search.length > 0) {
+      params.set('search', search)
+    }
+
+    const response = await fetch(`${API_BASE_URL}/v1/clips?${params.toString()}`, {
+      headers: {
+        'Content-Type': 'application/json'
       }
-    )
+    })
 
     if (!response.ok) {
       const message = `Failed to fetch user clips: ${response.statusText}`

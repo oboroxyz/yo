@@ -2,11 +2,12 @@
 import type { HybridClip } from '@yo-box/extension/components/Clip'
 import type { Metadata } from 'next'
 import { notFound } from 'next/navigation'
+import { normalizeSearchQuery } from '@yo-box/libs/utils/search'
 import UserPage from './user'
 
 type Props = {
   params: Promise<{ uid: string }>
-  searchParams: Promise<{ p?: string }>
+  searchParams: Promise<{ p?: string; q?: string }>
 }
 
 interface ApiResponse {
@@ -16,19 +17,22 @@ interface ApiResponse {
 
 const API_BASE_URL = process.env.NEXT_PUBLIC_API_BASE_URL || 'http://localhost:8787'
 
-async function fetchUserClips(uid: string, page = 1, limit = 20): Promise<HybridClip[]> {
+async function fetchUserClips(uid: string, page = 1, limit = 20, search?: string): Promise<HybridClip[]> {
   try {
-    // Check if uid is an address or ENS name
     const isAddress = /^0x[a-fA-F0-9]{40}$/.test(uid)
-    const queryParam = isAddress ? `userAddress=${uid}` : `ensName=${uid}`
-    const offset = (page - 1) * limit
+    const params = new URLSearchParams({
+      limit: String(limit),
+      offset: String((page - 1) * limit)
+    })
+    params.set(isAddress ? 'userAddress' : 'ensName', uid)
 
-    const response = await fetch(
-      `${API_BASE_URL}/v1/clips?${queryParam}&limit=${limit}&offset=${offset}`,
-      {
-        cache: 'no-store'
-      }
-    )
+    if (search && search.length > 0) {
+      params.set('search', search)
+    }
+
+    const response = await fetch(`${API_BASE_URL}/v1/clips?${params.toString()}`, {
+      cache: 'no-store'
+    })
 
     if (!response.ok) {
       console.error('Failed to fetch clips:', response.statusText)
@@ -54,6 +58,8 @@ export default async function User({ params, searchParams }: Props) {
   const { uid } = await params
   const search = await searchParams
   const page = Number(search.p) || 1
+  const rawQuery = search.q ?? ''
+  const normalizedSearch = normalizeSearchQuery(rawQuery)
   const limit = 20
 
   // Only accept ENS names
@@ -64,11 +70,16 @@ export default async function User({ params, searchParams }: Props) {
   }
 
   // Fetch clips server-side (backend resolves ENS to address internally)
-  const clips = await fetchUserClips(uid, page, limit)
+  const clips = await fetchUserClips(uid, page, limit, normalizedSearch || undefined)
 
   // Extract address from first clip's attester field
   // All clips from same user will have same attester address
-  const address = clips.length > 0 ? clips[0].attester : null
+  let address = clips.length > 0 ? clips[0].attester : null
+
+  if (!address && normalizedSearch) {
+    const fallback = await fetchUserClips(uid, 1, 1)
+    address = fallback.length > 0 ? fallback[0].attester : null
+  }
 
   if (!address) {
     notFound()
@@ -81,6 +92,7 @@ export default async function User({ params, searchParams }: Props) {
         initialClips={clips}
         page={page}
         limit={limit}
+        initialSearchTerm={rawQuery}
       />
     </div>
   )

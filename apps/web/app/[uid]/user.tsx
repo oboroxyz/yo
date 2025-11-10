@@ -12,9 +12,10 @@ interface UserPageProps {
   initialClips: HybridClip[]
   page: number
   limit: number
+  initialSearchTerm?: string
 }
 
-export default function UserPage({ params, initialClips, page, limit }: UserPageProps) {
+export default function UserPage({ params, initialClips, page, limit, initialSearchTerm }: UserPageProps) {
   const { uid, address } = params
 
   return (
@@ -36,7 +37,13 @@ export default function UserPage({ params, initialClips, page, limit }: UserPage
           </li>
           {/* <li></li> */}
         </ul>
-        <UserClipList uid={uid} initialClips={initialClips} initialPage={page} limit={limit} />
+        <UserClipList
+          uid={uid}
+          initialClips={initialClips}
+          initialPage={page}
+          limit={limit}
+          initialSearchTerm={initialSearchTerm}
+        />
       </div>
     </div>
   )
