@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
 
-import { normalizeSearchQuery } from '../utils/search'
+import { normalizeSearchQuery } from '@yo-box/libs/utils/search'
 
 interface UseDebouncedSearchOptions {
   minLength?: number

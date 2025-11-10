@@ -9,8 +9,8 @@ import MenuNav from '@/components/Menunav'
 import UserInfo from '@/components/UserInfo'
 import Loading from '@/components/Loading'
 import SearchInput from '@/components/SearchInput'
+import { useDebouncedSearch } from '@/hooks/useDebouncedSearch'
 import { fetchUserClips } from '@/lib/api'
-import { useDebouncedSearch } from '@yo-box/libs//extension/useDebouncedSearch'
 
 export default function Home() {
   const { address } = useAccount()

@@ -6,8 +6,8 @@ import ClipList from '@/components/ClipList'
 import Loading from '@/components/Loading'
 import MenuNav from '@/components/Menunav'
 import SearchInput from '@/components/SearchInput'
+import { useDebouncedSearch } from '@/hooks/useDebouncedSearch'
 import { fetchFeedClips } from '@/lib/api'
-import { useDebouncedSearch } from '@yo-box/extension/hooks/useDebouncedSearch'
 
 const PAGE_SIZE = 20
 
